@@ -1,0 +1,143 @@
+# Rockbox Accessible / Mespeak na RG35XX H
+
+[English](ESPEAK-RG35XXH.md)
+
+To eksperymentalna **aplikacja** uruchamiana przez PortMaster. Nie zastępuje
+systemu, kernela ani bootloadera konsoli. Nadal wymaga prób na fizycznym
+RG35XX H. Paczki Sans i HiBy są odrębnymi wydaniami.
+
+## Instalacja i pierwszy start
+
+Potrzebny jest 64-bitowy system Linux dla konsoli, PortMaster i SDL2. Głównym
+wyborem integracji jest Knulli: aplikacja korzysta z jego usług Bluetooth,
+Wi-Fi i dźwięku. ROCKNIX udostępnia alternatywne interfejsy NetworkManager/BlueZ.
+Ograniczenia pozostałych systemów są opisane poniżej. Sam moduł Bluetooth
+w konsoli nie oznacza obsługi dźwięku Bluetooth w każdym systemie.
+
+Rozpakuj ZIP instalacyjny do katalogu `ports` używanego przez PortMaster.
+Zachowaj obok siebie `Rockbox Accessible.sh` i katalog `rockbox-accessible`.
+Uruchom **Rockbox Accessible** z menu portów. Nazwa i katalog są inne niż
+w istniejącym porcie Rockboksa, więc można celowo zachować obie aplikacje.
+
+Nowa paczka ma język angielski, wyłączony Talkbox i włączony skrót dostępności.
+Naciśnij **Select trzy razy**, żeby przełączyć Talkbox. Fizyczny Power pozostaje
+do obsługi usypiania i zasilania przez system konsoli. To skrót RG35XX H;
+dotychczasowe profile Sans i HiBy zachowują swój skrót na Power. Ustawień dotyku
+nie ma. Opcjonalny `Accessible-Polish.cfg` można zaimportować przez Pliki.
+W paczce konsoli jest obok aplikacji — przejdź do tego katalogu.
+W symulatorze Windows najpierw skopiuj dostarczony CFG do `simdisk`:
+włącza polski Talkbox i zachowuje trzykrotny Select.
+
+Ustawienia, bazy, logi i dane pluginów są przy pliku `rockbox`, w `.rockbox`.
+Domyślny katalog playlist to `.rockbox/Playlists`; `launch.log` również jest
+w katalogu aplikacji. Przy aktualizacji zachowaj potrzebne ustawienia, zakładki
+i wznowienie. Nie nadpisuj bez sprawdzenia używanego profilu.
+
+## Sterowanie
+
+| Przycisk konsoli | Główne działanie | Klawisz symulatora Windows |
+| --- | --- | --- |
+| Krzyżak / lewy drążek | Listy; utwory i przewijanie podczas odtwarzania | Strzałki |
+| A | Zatwierdzanie; odtwarzanie/pauza | Enter lub spacja |
+| B | Wstecz; menu odtwarzania | Backspace |
+| X | Ekran odtwarzania / informacje o utworze | I |
+| Y | Menu główne / przeglądarka plików | J |
+| Start | Menu kontekstowe | G |
+| Select trzy razy | Przełączenie grupy usług dostępności | F trzy razy |
+| L1 | Skrót; przytrzymanie zatrzymuje odtwarzanie | Q |
+| R1 | Szybkie ustawienia; przytrzymanie otwiera tempo/wysokość | E |
+| L2 + R2 | Blokada klawiszy | Z + C |
+| Przytrzymanie Start + R2 | Wyjście z aplikacji | Przytrzymanie G + C |
+
+Góra/dół podczas odtwarzania zmienia głośność aplikacji. Fizyczna regulacja
+systemowa i Power zależą również od systemu konsoli. W symulatorze można używać
+`+` i `-` do głośności aplikacji. Pozostają standardowe mapowania Rockboksa zależne
+od kontekstu; pluginy mogą mieć własne sterowanie. Kontroler, głośność sprzętowa,
+usypianie/wznawianie i przyciski słuchawek wymagają prób na konsoli.
+
+## Menu Konsola i usługi systemowe
+
+Wejdź w **Ustawienia -> Konsola**. Listy korzystają ze wspólnych odczytywanych
+etykiet i indeksów pozycji.
+
+- **System i bateria:** dostępny rzeczywisty procent baterii, jasność i nazwa
+  systemu. Brak lub błąd pomiaru oznacza niedostępność, a nie fikcyjne 0%.
+- **Bluetooth:** stan i zasilanie, wyszukiwanie, wybór urządzenia, łączenie,
+  rozłączanie, parowanie/zaufanie i potwierdzane usuwanie. Agent NoInputNoOutput
+  obsługuje zgodne słuchawki; urządzenia wymagające wpisania PIN-u lub dodatkowego
+  potwierdzenia mogą wymagać interfejsu systemu. Odczyty BlueZ/HCI i stan usługi
+  nie zastępują prób rzeczywistego radia.
+- **Wi-Fi:** włączanie/wyłączanie, odczyt stanu, wybór znalezionej sieci albo
+  wpisanie ukrytego SSID i hasła. Łączenie obsługują pomocniki Knulli/Batocera
+  oraz NetworkManager. Sam zapasowy interfejs ConnMan zapewnia obecnie odczyt
+  stanu i włączanie/wyłączanie radia. Dostępność usług jest sprawdzana na bieżąco.
+- **Wyjście dźwięku:** lista wyjść systemowych i wybór odsłuchu. Zgodny serwer
+  PulseAudio pozwala przenieść grający strumień tej aplikacji, z muzyką
+  i Talkboxem. Wersja natywna preferuje działający backend PulseAudio SDL, jeśli
+  nie wskazano innego sterownika; zachowuje zwykły mechanizm zapasowy SDL.
+  Sterowniki głośników, jacka i dźwięku USB/Bluetooth zapewnia system.
+- **Karty pamięci i nośniki USB:** przeglądanie zamontowanych partycji obu
+  gniazd microSD i USB. Aplikacja nie partycjonuje, nie przemontowuje ani nie
+  udostępnia kart komputerowi jako USB mass storage. Tryb USB i bezpieczne
+  odłączanie należą do systemu konsoli.
+
+Jasność i przyciemnianie korzystają ze standardowego sysfs podświetlenia albo
+starszego interfejsu wyświetlacza H700, jeśli jest dostępny do odczytu/zapisu.
+Przy zwykłym zamknięciu aplikacji przywracana jest początkowa jasność. Odcięcie
+zasilania i wymuszone zabicie procesu wymagają osobnych prób.
+
+| System | Przewidziana integracja | Ograniczenia |
+| --- | --- | --- |
+| Knulli | `knulli-*` / zgodne `batocera-*`, BlueZ/HCI, PulseAudio | Główny cel; sprzęt i dostępność menu systemu nadal niesprawdzone |
+| ROCKNIX | `rocknix-bluetooth`, BlueZ, `nmcli`, serwer zgodny z PulseAudio | Zależne od wersji i usług; sprzęt niesprawdzony |
+| muOS / MustardOS | BlueZ i pomocnik startowy; nośniki i podświetlenie; tymczasowa zmiana ustawień bezczynności | Własna usługa profili Wi-Fi nie jest jeszcze zintegrowana; dźwięk zależy od usług |
+| System fabryczny / inny | Tylko rzeczywiście dostępne standardowe interfejsy Linuksa | Bez deklaracji gotowej instalacji na systemie fabrycznym lub działania dźwięku Bluetooth |
+
+Nie potwierdzono czytnika ekranu w menu Knulli. Talkbox w Rockboxie nie dowodzi
+dostępności uruchamiania konsoli, jej systemu ani PortMastera. Symulator Windows
+nie steruje Bluetooth, Wi-Fi ani podświetleniem komputera.
+
+## Kompilacja
+
+Zacznij od [ogólnych zależności i instrukcji źródeł](BUILD-ACCESSIBLE-PL.md).
+Dokładne źródła i dane Mespeak r49 są w repozytorium; nie potrzeba osobnego
+checkoutu eSpeaka. W Linux/WSL:
+
+```sh
+python3 -B tools/prepare_rg35xxh_toolchain.py
+python3 -B tools/build_espeak_rg35xxh.py --allow-experimental-espeak --jobs 4
+```
+
+Przypięte lokalne SDK GNU8/AArch64 korzysta z bazy glibc2.28 i danych linkowania
+SDL2 ze zweryfikowanych pakietów Debiana. Nie instaluje pakietów systemowych
+i nie uruchamia ich skryptów instalacyjnych. Logi i materiały kompilacji są
+w centralnym Workspace; nowy ZIP oraz odpowiadające mu źródła trafiają do
+`installfiles/rg35xxh`. Istniejące wydanie nie jest po cichu zastępowane.
+Przed budową wydania źródła muszą być zatwierdzone w Git i niezmienione.
+
+SDK ma nagłówki różniące się tylko wielkością liter. Na NTFS pomocnik odmawia
+rozpakowania do katalogów bez rozróżniania liter i wskazuje wymagane ścieżki.
+Właściwość trzeba włączyć dla **pustych**, własnych katalogów SDK, w razie potrzeby
+w PowerShellu administratora. Nie zmieniaj ustawień całego dysku ani WSL.
+Jeśli wcześniejszy ekstraktor połączył nagłówki, zachowaj i wymień odpowiednie
+katalogi przed ponownym rozpakowaniem. Nadal sprawdzane są dokładne bajty
+wszystkich plików wobec zweryfikowanych archiwów.
+
+Dla symulatora Windows przygotuj SDK opisane w ogólnej instrukcji i wykonaj:
+
+```sh
+python3 -B tools/build_espeak_simulator.py --target rg35xxh --allow-experimental-espeak --jobs 4
+```
+
+Symulator trafia do `installfiles/simwindows-rg35xxh`. Jawna flaga eksperymentalna
+pozostaje wymagana do akceptacji sprzętu. Wyniki można zgłaszać jako
+[issue](https://github.com/Pates2004/rockbox-accessible/issues) lub
+[pull request](https://github.com/Pates2004/rockbox-accessible/pulls).
+
+## Podstawa portu
+
+Wykorzystano informacje z [portu IncognitoMan](https://github.com/IncognitoMan/rockbox/tree/2cd1af5ade2f2e345e1d260511834add9400a519),
+[paczki PortMaster](https://github.com/PortsMaster/PortMaster-New/tree/215135118e37a98ba2549b1574867c806f31e02d/ports/rockbox)
+i [usług Knulli](https://github.com/knulli-cfw/knulli-linux/tree/57afa662009641d181f57241bcc480119b131530).
+Podstawą sterowania pluginów pozostaje istniejąca mapa RG Nano autorstwa
+Hairo R. Careli. Wspólny Talkbox/Mespeak pozostaje niezależny od konsoli.

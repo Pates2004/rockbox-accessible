@@ -49,6 +49,9 @@
 #include "wps.h"
 #include "skin_buffer.h"
 #include "disk.h"
+#ifdef RG35XXH
+extern int rg35xxh_platform_menu(void);
+#endif
 #if defined(HIBY_R1) && defined(HAVE_ESPEAK)
 #include "hiby_connectivity.h"
 #endif
@@ -515,10 +518,18 @@ MENUITEM_FUNCTION(connectivity_item, MENU_FUNC_CHECK_RETVAL,
                   ID2P(LANG_CONNECTIVITY), hiby_connectivity_menu, NULL, Icon_NOICON);
 #endif
 
+#ifdef RG35XXH
+MENUITEM_FUNCTION(rg35xxh_system_item, MENU_FUNC_CHECK_RETVAL,
+                  ID2P(LANG_RG_PLATFORM), rg35xxh_platform_menu, NULL, Icon_NOICON);
+#endif
+
 MAKE_MENU(main_menu_, ID2P(LANG_SETTINGS), NULL,
         Icon_Submenu_Entered,
         &sound_settings,
         &playback_settings,
+#ifdef RG35XXH
+        &rg35xxh_system_item,
+#endif
         &settings_menu_item, &theme_menu,
 #if defined(HIBY_R1) && defined(HAVE_ESPEAK)
         &connectivity_item,

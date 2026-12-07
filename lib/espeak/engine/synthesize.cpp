@@ -1,3 +1,4 @@
+/* Updated to the supplied Mespeak delivery, 2026-12-07. */
 /***************************************************************************
  *   Copyright (C) 2005 to 2010 by Jonathan Duddington                     *
  *   email: jonsd@users.sourceforge.net                                    *
@@ -205,19 +206,11 @@ int PauseLength(int pause, int control)
 }
 
 
-static void DoPause(int length, int control)
+static void DoPause(int length, int control, int extra_ms = 0)
 {//=========================================
 // control = 1, less shortening at fast speeds
-	int len;
-
-	if(length == 0)
-		len = 0;
-	else
-	{
-		len = PauseLength(length, control);
-
-		len = (len * samplerate) / 1000;  // convert from mS to number of samples
-	}
+	const int natural_ms = length == 0 ? 0 : PauseLength(length, control);
+	const int len = ((natural_ms + extra_ms) * samplerate) / 1000;
 
 	EndPitch(1);
 	wcmdq[wcmdq_tail][0] = WCMD_PAUSE;
@@ -1406,7 +1399,7 @@ int Generate(PHONEME_LIST *phoneme_list, int *n_ph, int resume)
 		switch(p->type)
 		{
 		case phPAUSE:
-			DoPause(p->length,0);
+			DoPause(p->length,0,p->extra_pause_ms);
 			break;
 
 		case phSTOP:

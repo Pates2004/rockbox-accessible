@@ -4,6 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 import subprocess
+import shutil
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,7 +26,11 @@ def restore_exact_bytes(path, expected):
     raise ValueError(f"Pinned eSpeak input differs beyond line endings: {path}")
 
 
-def prepare(destination, check_only=False):
+def prepare(destination=None, check_only=False):
+    metadata = json.loads((ESPEAK / "DATA-PROVENANCE.json").read_text(encoding="utf-8"))
+    if destination is None and 'supplied_manifest_sha256' in metadata:
+        return PROVENANCE.validate_supplied_data(PROVENANCE.supplied_source())
+    destination = destination or ROOT.parent / 'espeak-1.44.05-source'
     destination = Path(destination).absolute()
     for component in (destination, *destination.parents):
         if component.is_symlink() or (hasattr(component, "is_junction") and component.is_junction()):
@@ -34,7 +39,17 @@ def prepare(destination, check_only=False):
         return PROVENANCE.validate_supplied_data(destination)
     if destination.exists():
         raise ValueError("Destination already exists; refusing to modify it. Use --check-only to validate it.")
-    metadata = json.loads((ESPEAK / "DATA-PROVENANCE.json").read_text(encoding="utf-8"))
+    if 'supplied_manifest_sha256' in metadata:
+        supplied = PROVENANCE.supplied_source().resolve(strict=True)
+        PROVENANCE.validate_supplied_data(supplied)
+        if destination.resolve().is_relative_to(supplied) or supplied.is_relative_to(destination.resolve()):
+            raise ValueError('Mespeak export destination overlaps the bundled input')
+        destination.mkdir(parents=True, exist_ok=False)
+        for name in PROVENANCE.read_hashes(ESPEAK/'SUPPLIED.sha256'):
+            target=destination/name
+            target.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(supplied/name,target)
+        return PROVENANCE.validate_supplied_data(destination)
     remote = metadata["source_repository"]
     revision = metadata["engine_revision"]
     if remote != "https://github.com/Pates2004/espeak-1.44.05-x64" or not (
@@ -61,8 +76,8 @@ def prepare(destination, check_only=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Prepare the exact public eSpeak r34 source/data dependency.")
-    parser.add_argument("--destination", type=Path, default=ROOT.parent / "espeak-1.44.05-source")
+    parser = argparse.ArgumentParser(description="Validate the bundled Mespeak input; optionally export its exact core/data sources.")
+    parser.add_argument("--destination", type=Path, help="Optional new export directory; existing directories are never overwritten")
     parser.add_argument("--check-only", action="store_true")
     arguments = parser.parse_args()
     result = prepare(arguments.destination, arguments.check_only)

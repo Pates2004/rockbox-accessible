@@ -37,6 +37,7 @@ WRAPPERS = r"""
 void bridge_begin(void)
 {
     input_reset();
+    probe_enable(true);
     session_active = typing_active = true;
     selected_mode = ACCESSIBILITY_TYPING_LIFT;
     typing_mode = ACCESSIBILITY_TYPING_LIFT;
@@ -88,9 +89,12 @@ class KeyclickTypingBridgeTests(unittest.TestCase):
         if consumer is None:
             raise AssertionError("Expected the real keyboard deferred consumer definition")
         harness += bridge + definition(keyboard[consumer.start():], "static int keyboard_accessible_touch(") + WRAPPERS
+        gesture_forwarder = definition((ROOT / 'apps/misc.c').read_text(encoding='utf-8'),
+                                       'void keyclick_click_gesture(')
+        harness = harness.replace(bridge, gesture_forwarder + bridge, 1)
         cls.inputs = {path: (ROOT / path).read_bytes() for path in
                       ("apps/accessibility.c", "apps/accessibility_typing.c", "apps/accessibility_typing.h",
-                       "apps/recorder/keyboard.c")}
+                       "apps/recorder/keyboard.c", "apps/misc.c")}
         cls.library = cls.compile("bridge", harness)
         original = "return accessibility_typing_handle_touch(ev, context);"
         if harness.count(original) != 1:

@@ -18,8 +18,6 @@ for my $a (@ARGV) {
 
 exit if (not @files);
 
-my $command = join " ", @params;
-
 # shuffle the file list to spread the load as evenly as we can
 @files = shuffle(@files);  
 
@@ -61,19 +59,24 @@ for (my $i=0;$i<scalar @files;$i += $slice)
     else
     {
         # get my slice of the files
-        my @list = @files[$i .. $i + $slice - 1];
+        my $last = $i + $slice - 1;
+        $last = $#files if $last > $#files;
+        my @list = @files[$i .. $last];
 
         # run command
-        system("$command @list > $tempfile.$$");
-
-        exit;
+        open STDOUT, '>', "$tempfile.$$" or die "Cannot create dependency output: $!";
+        system(@params, @list);
+        my $status = $?;
+        exit($status == -1 ? 127 : ($status & 127) ? 128 + ($status & 127) : $status >> 8);
     }
 }
 
+my $failed = 0;
 for my $i (0 .. $cores - 1)
 {
     # wait for child to complete
     waitpid $pids[$i], 0;
+    $failed = 1 if $? != 0;
 
     # read & print result
     if (open F, "<$tempfile.$pids[$i]")
@@ -83,3 +86,4 @@ for my $i (0 .. $cores - 1)
         unlink "$tempfile.$pids[$i]";
     }
 }
+exit($failed);

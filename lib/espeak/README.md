@@ -1,6 +1,47 @@
-# Integrated eSpeak backend
+# Integrated Mespeak backend
 
-## Provenance and license
+## Current supplied delivery: Mespeak r49, 2026-12-07
+
+The current shared engine is **Mespeak**, supplied by the owner as a complete
+replacement. It is used by every integrated Talkbox target, including Sansa,
+HiBy R1 and the experimental RG35XX H application. Existing published Sansa/R1
+binaries have not been rebuilt for this update.
+
+`supplied/` preserves the exact delivered core (`src/`), runtime (`espeak-data/`),
+dictionary sources (`dictsource/`), README and license: 418 files. This intentional
+public input is required for reproducible builds and the audit of Rockbox's
+portability changes. Reassess it when a later supplied engine replaces this
+delivery. The original delivery outside this repository is not modified.
+`SUPPLIED.sha256` binds the entire input; `DATA.sha256` and
+`DATA-PROVENANCE.json` bind runtime/dictionary bytes; `UPSTREAM.sha256` records
+the raw inputs of the integrated engine. The modified `engine/` subset retains
+Rockbox paths, bounded allocation, synchronous output, Unicode handling,
+position tracking and memory-safety corrections. Sonic remains at its existing
+pinned revision with its allocation correction.
+
+The supplied README calls this release **r49**. The supplied core itself still
+returns `1.44.05-r40 Windows x64`; this string is preserved. Its copied Git
+metadata still points to baseline `a14831fd3af6b3df77ef23b854cd05ee05b12851`.
+Neither string alone identifies the new delivery: use the exact manifests.
+Names such as `rb_espeak`, `HAVE_ESPEAK`, `--integrated-espeak` and saved `tts`
+keys remain stable technical interfaces.
+
+All target builders now select the bundled input by default and validate its
+actual bytes. Corresponding-source archives store the raw delivery once at
+`espeak-1.44.05-source/`; an unpacked archive uses that same directory as the
+default when `lib/espeak/supplied/` is absent. Engine/data validation does not
+require a separate Git checkout when exact source manifests are available.
+Windows SAPI/Vario application code is outside the Rockbox engine integration.
+
+Po polsku: wspólnym silnikiem jest obecnie Mespeak z dostawy r49. Repozytorium
+zawiera dokładne źródła rdzenia, dane głosów i źródła słowników, a buildery
+wszystkich urządzeń domyślnie ich używają. Zachowano poprawki Rockboxa i zgodność
+ustawień. Wewnętrzny napis wersji r40 oraz bazowy commit r34 pochodzą z dostawy;
+jej aktualną tożsamość określają manifesty plików. Stare paczki Sans i R1
+pozostają bez zmian. Poniższe opisy r34 i wyniki dawnych prób są historyczne;
+nie stanowią akceptacji nowej dostawy.
+
+## Historical r34 provenance and license
 
 `engine/` is an intentional integration copy of the required subset from
 `D:/Rockbox/espeak-1.44.05-source/src`, repository

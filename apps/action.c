@@ -47,7 +47,7 @@
 #if defined(HAVE_ESPEAK) && !defined(BOOTLOADER)
 #include "accessibility_screen.h"
 #include "accessibility_touch_wake.h"
-#if defined(SANSA_CLIPPLUS) || defined(SANSA_CLIPZIP)
+#if defined(SANSA_CLIPPLUS) || defined(SANSA_CLIPZIP) || defined(RG35XXH)
 #define HAVE_ACCESSIBILITY_POWER
 #include "accessibility_power.h"
 #include "accessibility_services.h"
@@ -1925,7 +1925,7 @@ void action_wait_for_release(void)
     button_clear_pressed();
 }
 
-#if defined(HIBY_R1)
+#if defined(HIBY_R1) || defined(RG35XXH)
 static int do_global_volume(int action)
 {
     if (action == ACTION_LIST_VOLUP || action == ACTION_LIST_VOLDOWN)
@@ -1956,7 +1956,7 @@ int get_action(int context, int timeout)
 
     action = do_backlight(&action_last, &current, action);
 
-#if defined(HIBY_R1)
+#if defined(HIBY_R1) || defined(RG35XXH)
     action = do_global_volume(action);
 #endif
 
@@ -2065,7 +2065,7 @@ int get_custom_action(int context,int timeout,
 
     action = do_backlight(&action_last, &current, action);
 
-#if defined(HIBY_R1)
+#if defined(HIBY_R1) || defined(RG35XXH)
     action = do_global_volume(action);
 #endif
 

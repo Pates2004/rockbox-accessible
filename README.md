@@ -9,8 +9,14 @@ of the required SDK license/provenance inputs.
 
 An experimental Rockbox development fork with in-process speech and accessibility
 work. It is not an official Rockbox release. Talkbox is the accessibility layer;
-the speech engine is the supplied **eSpeak 1.44.05 r34 fork**, not eSpeak NG,
-system speech, a cloud service or generated voice clips.
+the shared speech engine is the supplied **Mespeak r49 delivery**, based on
+eSpeak 1.44.05. Its exact core, voice data and dictionary sources are included
+in [lib/espeak/supplied](lib/espeak/README.md) for all target builders. Existing
+Sansa/HiBy binary releases remain unchanged by this source update.
+
+An **RG35XX H hosted application** is being added, with physical controls and
+OS-managed connectivity, audio, battery, brightness and mounted media. It is an
+experimental application port; physical console validation remains required.
 
 ## Scope
 

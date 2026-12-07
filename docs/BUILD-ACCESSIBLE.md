@@ -24,21 +24,18 @@ cd rockbox
 python3 -B tools/prepare_espeak_source.py
 ```
 
-The helper fetches public eSpeak commit
-`a14831fd3af6b3df77ef23b854cd05ee05b12851`, applies the included exact-data patch
-and validates the supplied engine plus all 283 runtime and 88 dictionary-source
-files against the checked-in hashes. It recreates required input line endings
-only when their exact final hash matches. The patch also preserves mixed-line-
-ending Polish inputs byte for byte. No dictionary is silently recompiled.
+The helper validates the bundled **Mespeak r49** delivery in
+`lib/espeak/supplied`: 45 core source files, 283 runtime files, 88 dictionary
+sources, the supplied README and license. It downloads nothing and creates no
+extra input copy by default. All target builders use this input. The integrated
+engine in `lib/espeak/engine` retains Rockbox portability and memory corrections.
 
-Default destination: the **sibling** `espeak-1.44.05-source`. An existing directory
-is never overwritten. Use `--destination /absolute/new/path` to prepare another
-location, then pass the same `--espeak-source /absolute/new/path` to builders.
-For an existing dependency, use `--check-only --destination /absolute/path`.
-A failed preparation leaves its directory for diagnosis; it does not delete or
-repair a user's checkout. Network access is required for initial acquisition,
-not for speech at runtime. The integrated modified engine itself is already in
-`lib/espeak/engine`; the sibling supplies original sources and matching data.
+For a separate export, explicitly use `--destination /absolute/new/path`, then
+pass that location through `--espeak-source`. Existing directories are never
+overwritten; validate one with `--check-only --destination /absolute/path`.
+Do not run the historical r34 acquisition patch on the new delivery. Its copied
+Git baseline remains `a14831fd3af6b3df77ef23b854cd05ee05b12851` and the internal
+engine string still says r40: exact manifests identify the r49 delivery.
 
 ### Existing Windows checkout with a license hash mismatch
 

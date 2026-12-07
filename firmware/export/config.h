@@ -500,6 +500,8 @@ Lyre prototype 1 */
 #include "config/sansaconnect.h"
 #elif defined(SDLAPP)
 #include "config/sdlapp.h"
+#elif defined(RG35XXH)
+#include "config/rg35xxh.h"
 #elif defined(ANDROID)
 #include "config/android.h"
 #elif defined(SAMSUNG_YPR0)

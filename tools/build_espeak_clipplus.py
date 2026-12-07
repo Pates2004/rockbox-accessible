@@ -23,6 +23,8 @@ from project_materials import project_materials_root as _project_materials_root,
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT/'lib/espeak'))
+from data_provenance import supplied_source, validate_supplied_data, read_hashes
 ENGINE_REVISION = 'a14831fd3af6b3df77ef23b854cd05ee05b12851'
 LEGACY_ENGINE_REVISION = '2b8dc7aa0fb3f69291a587835e63b7dd8d1c292f'
 
@@ -335,6 +337,9 @@ def source_files(repository):
 
 
 def source_modes(repository):
+    if repository.resolve() == supplied_source().resolve() or not (repository/'.git').exists() and repository.resolve()!=ROOT.resolve():
+        return {name: 0o644
+                for name,path in release_source_files(repository, 'espeak-1.44.05-source').items()}
     output = subprocess.check_output(['git', '-C', str(repository), 'ls-files', '--stage', '-z'])
     modes = {}
     for record in output.split(b'\0'):
@@ -342,6 +347,18 @@ def source_modes(repository):
             metadata, name = record.split(b'\t', 1)
             modes[os.fsdecode(name)] = 0o755 if metadata.startswith(b'100755 ') else 0o644
     return modes
+
+
+def release_source_files(repository, prefix):
+    """Store exact Mespeak input once, at the established archive source path."""
+    if prefix == 'rockbox':
+        return {name:path for name,path in source_files(repository).items()
+                if not name.startswith('lib/espeak/supplied/')}
+    manifest = ROOT/'lib/espeak/SUPPLIED.sha256'
+    if manifest.is_file():
+        validate_supplied_data(repository)
+        return {name:repository/name for name in read_hashes(manifest)}
+    return source_files(repository)
 
 
 def runtime_files(source):
@@ -565,6 +582,7 @@ def verify_source_archive(path, expected=None):
         actual = {}
         manifest = None
         seen = set()
+        supplied = None
         for member in archive:
             relative = safe_name(member.name)
             if not member.isfile() or member.name.casefold() in seen:
@@ -578,8 +596,21 @@ def verify_source_archive(path, expected=None):
                         not source_allowed('/'.join(relative.parts[1:]))):
                     raise RuntimeError(f'Non-source or private archive entry: {member.name}')
                 actual[member.name] = sha256(content)
+                if member.name == 'rockbox/lib/espeak/SUPPLIED.sha256':
+                    supplied = {}
+                    for line in content.decode('utf-8').splitlines():
+                        value, name = line.split(None, 1)
+                        safe_name(name)
+                        if name in supplied or not re.fullmatch('[0-9a-f]{64}', value):
+                            raise RuntimeError('Invalid Mespeak complete-input source manifest')
+                        supplied[name] = value
         if not manifest or actual != manifest['files'] or (expected is not None and actual != expected):
             raise RuntimeError('Source archive integrity failure')
+        if supplied is not None:
+            prefix = 'espeak-1.44.05-source/'
+            raw = {name.removeprefix(prefix): value for name,value in actual.items() if name.startswith(prefix)}
+            if raw != supplied:
+                raise RuntimeError('Corresponding source does not reproduce the complete supplied Mespeak input')
         return manifest
 
 
@@ -641,7 +672,7 @@ def freeze_sources(source):
     files = {}
     modes = {}
     for prefix, repository in projects.items():
-        selected = source_files(repository)
+        selected = release_source_files(repository, prefix)
         if prefix == 'espeak-1.44.05-source':
             selected.update({'espeak-data/' + name: path for name, path in runtime_files(source).items()})
         files.update({prefix + '/' + name: path for name, path in selected.items()})
@@ -716,7 +747,7 @@ def main(argv=None):
     parser.add_argument('--source-frozen', action='store_true', help='Confirm all agents have stopped editing the frozen sources')
     parser.add_argument('--version', help='Unique experimental release identifier')
     parser.add_argument('--jobs', type=int, default=min(os.cpu_count() or 2, 8))
-    parser.add_argument('--espeak-source', type=Path, default=ROOT.parent / 'espeak-1.44.05-source')
+    parser.add_argument('--espeak-source', type=Path, default=supplied_source())
     parser.add_argument('--verify', type=Path, help='Read-only verification of a final firmware ZIP and its source archive')
     parser.add_argument('--source-archive', type=Path, help='Corresponding source archive for --verify')
     arguments = parser.parse_args(argv)
@@ -735,7 +766,8 @@ def main(argv=None):
         parser.error('Run the build inside Linux/WSL with arm-none-eabi GCC 13, not Windows Python')
     ensure_ignored(ROOT, ['Workspace', 'installfiles', 'snapshots', 'Forme', 'trash'])
     source = arguments.espeak_source.resolve(strict=True)
-    revision = subprocess.check_output(['git', '-C', str(source), 'rev-parse', 'HEAD'], text=True).strip()
+    provenance = validate_supplied_data(source)
+    revision = provenance['engine_revision']
     if revision != ENGINE_REVISION:
         raise RuntimeError(f'Expected supplied eSpeak revision {ENGINE_REVISION}; found {revision}')
     engine_data = runtime_files(source)
@@ -780,7 +812,7 @@ def main(argv=None):
     metadata = {
         'version': arguments.version, 'target': target.name, 'plugin_abi': PLUGIN_ABI,
         'default_profile': 'standard-en',
-        'engine_revision': revision, 'toolchain': toolchain, 'hardware_tested': False,
+        'engine_revision': revision, 'espeak_data_provenance': provenance, 'toolchain': toolchain, 'hardware_tested': False,
         'system_runtime': runtime, 'runtime_notice_hashes': hashes(runtime_notices()),
         'rockbox_revision': subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip(),
         'source_inventory_sha256': sha256(json_bytes(frozen_hashes)),

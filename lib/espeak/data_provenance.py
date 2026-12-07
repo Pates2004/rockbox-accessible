@@ -10,6 +10,12 @@ import subprocess
 ROOT = Path(__file__).resolve().parent
 
 
+def supplied_source():
+    """Use the bundled delivery, or the same input beside an unpacked source tree."""
+    bundled = ROOT / 'supplied'
+    return bundled if bundled.is_dir() else ROOT.parents[2] / 'espeak-1.44.05-source'
+
+
 def read_hashes(path):
     result = {}
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -23,7 +29,9 @@ def read_hashes(path):
     return result
 
 
-def validate_supplied_data(source):
+def validate_supplied_data(source=None):
+    if source is None:
+        source = supplied_source()
     source = Path(source).resolve(strict=True)
     sidecar = ROOT / "DATA-PROVENANCE.json"
     provenance = json.loads(sidecar.read_text(encoding="utf-8"))
@@ -31,10 +39,15 @@ def validate_supplied_data(source):
     manifest_hash = hashlib.sha256(manifest.read_bytes()).hexdigest()
     if manifest_hash != provenance["data_manifest_sha256"]:
         raise ValueError("eSpeak data manifest differs from its provenance sidecar")
-    revision = subprocess.check_output(
-        ["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
-    if revision != provenance["engine_revision"]:
-        raise ValueError(f"Unexpected supplied eSpeak revision: {revision}")
+    revision = provenance["engine_revision"]
+    # A vendored or unpacked input has no independent Git metadata. Exact file
+    # inventories/hashes below remain mandatory, including every supplied core
+    # source. A delivery's copied baseline Git ID is not a newer upstream commit.
+    if (source / '.git').exists():
+        actual_revision = subprocess.check_output(
+            ["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
+        if actual_revision != revision:
+            raise ValueError(f"Unexpected supplied Mespeak baseline revision: {actual_revision}")
     expected = read_hashes(manifest)
     actual_names = set()
     for directory in ("espeak-data", "dictsource"):
@@ -57,8 +70,26 @@ def validate_supplied_data(source):
             raise ValueError(f"Supplied eSpeak path escapes checkout: {name}")
         if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
             raise ValueError(f"Supplied eSpeak working-tree bytes changed: {name}")
+    if 'supplied_manifest_sha256' in provenance:
+        supplied = ROOT / 'SUPPLIED.sha256'
+        if hashlib.sha256(supplied.read_bytes()).hexdigest() != provenance['supplied_manifest_sha256']:
+            raise ValueError('Mespeak supplied-source manifest changed')
+        names = read_hashes(supplied)
+        actual = {name for name in ('README.md', 'License.txt') if (source/name).is_file()}
+        for directory in ('src', 'espeak-data', 'dictsource'):
+            for path in (source/directory).rglob('*'):
+                if path.is_symlink() or (hasattr(path, 'is_junction') and path.is_junction()):
+                    raise ValueError('Linked supplied Mespeak source: '+str(path))
+                if path.is_file(): actual.add(path.relative_to(source).as_posix())
+        if set(names) != actual: raise ValueError('Mespeak supplied-source inventory changed')
+        for name, expected_hash in names.items():
+            path = source/name
+            if source not in path.resolve(strict=True).parents or hashlib.sha256(path.read_bytes()).hexdigest()!=expected_hash:
+                raise ValueError('Supplied Mespeak source bytes changed: '+name)
     return {
         "engine_revision": revision,
+        **({key: provenance[key] for key in ('engine_name', 'delivery_version', 'engine_version', 'supplied_manifest_sha256')}
+           if 'supplied_manifest_sha256' in provenance else {}),
         "data_manifest_sha256": manifest_hash,
         "data_provenance_sha256": hashlib.sha256(sidecar.read_bytes()).hexdigest(),
         "runtime_data": {name.removeprefix("espeak-data/"): digest
@@ -94,6 +125,9 @@ def validate_packaged_data(provenance, runtime_data, source_inventory=None):
                             ("DATA-PROVENANCE.json", "data_provenance_sha256")):
             if source_inventory.get("rockbox/lib/espeak/" + name) != provenance.get(field):
                 raise ValueError(f"Corresponding-source eSpeak provenance file mismatch: {name}")
+        if ('supplied_manifest_sha256' in provenance and
+                source_inventory.get('rockbox/lib/espeak/SUPPLIED.sha256') != provenance['supplied_manifest_sha256']):
+            raise ValueError('Corresponding-source Mespeak complete input manifest mismatch')
 
 
 def main():

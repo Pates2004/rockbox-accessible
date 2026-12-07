@@ -365,13 +365,13 @@ class ClipplusPackageTests(unittest.TestCase):
             package.zip_entries(archive)
 
     def test_clean_defaults_match_existing_simulator_without_modifying_it(self):
-        source = (package.ROOT / 'tools/build_espeak_simulator.py').read_text(encoding='utf-8')
-        candidates = [node.args[0].value for node in ast.walk(ast.parse(source))
-                      if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                      and node.func.attr == 'write_text' and node.args
-                      and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)
-                      and node.args[0].value.startswith('lang: /.rockbox/langs/english.lng')]
-        self.assertEqual(candidates, [package.DEFAULT_CONFIG.decode('utf-8')])
+        from build_espeak_simulator import default_configuration
+        for target in ('sansaclipplus','sansaclipzip','hibyr1'):
+            self.assertEqual(default_configuration(target),package.DEFAULT_CONFIG)
+        rg=default_configuration('rg35xxh')
+        self.assertNotIn(b'touch',rg)
+        self.assertIn(b'tts enabled: off\n',rg)
+        self.assertIn(b'accessibility shortcut enabled: on\n',rg)
         self.assertFalse(any(line.startswith(b'keyclick:') for line in package.DEFAULT_CONFIG.splitlines()))
 
     def test_source_inventory_includes_untracked_native_and_excludes_internal_credentials(self):
@@ -407,6 +407,23 @@ class ClipplusPackageTests(unittest.TestCase):
         source.write_bytes(b'changed after freeze')
         with self.assertRaisesRegex(RuntimeError, 'Source changed'):
             package.write_source_archive(self.directory / 'drift.tar.gz', files, expected, {}, {})
+
+    def test_complete_mespeak_input_manifest_binds_actual_raw_source(self):
+        raw=self.directory/'raw.cpp'
+        raw.write_bytes(b'original supplied core\r\n')
+        supplied=self.directory/'SUPPLIED.sha256'
+        supplied.write_bytes((package.sha256(raw.read_bytes())+'  src/engine.cpp\n').encode())
+        files={'rockbox/lib/espeak/SUPPLIED.sha256':supplied,
+               'espeak-1.44.05-source/src/engine.cpp':raw}
+        archive=self.directory/'complete-input.tar.gz'
+        package.write_source_archive(archive,files,package.hashes(files),{},{})
+        package.verify_source_archive(archive)
+        # A self-consistent outer archive cannot legitimize different raw input.
+        raw.write_bytes(b'changed supplied core\n')
+        changed=self.directory/'changed-input.tar.gz'
+        package.write_source_archive(changed,files,package.hashes(files),{},{})
+        with self.assertRaisesRegex(RuntimeError,'complete supplied Mespeak input'):
+            package.verify_source_archive(changed)
 
     def test_diagnostic_reports_exclusion_is_scoped_without_losing_tools_or_other_reports(self):
         repository = self.directory / 'diagnostic-source-fixture'
@@ -555,7 +572,7 @@ class ClipplusPackageTests(unittest.TestCase):
         path = package.RUNTIME_NOTICES[name]
         original = 'rockbox/docs/NEWLIB-ARM-NOTICES.txt'
         generated = 'rockbox/docs/native-runtime-licenses/' + name
-        with mock.patch.object(package, 'source_files', side_effect=[{'docs/NEWLIB-ARM-NOTICES.txt': path}, {}]), \
+        with mock.patch.object(package, 'release_source_files', side_effect=[{'docs/NEWLIB-ARM-NOTICES.txt': path}, {}]), \
                 mock.patch.object(package, 'source_modes', return_value={}), \
                 mock.patch.object(package, 'runtime_files', return_value={}), \
                 mock.patch.object(package, 'runtime_notices', return_value={name: path}):

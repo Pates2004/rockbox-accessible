@@ -23,6 +23,9 @@ lib/espeak/sonic/sonic.c whitespace=cr-at-eol
 lib/espeak/sonic/sonic.h whitespace=cr-at-eol
 lib/espeak/sonic/LICENSE whitespace=cr-at-eol
 lib/espeak/DATA-PROVENANCE.json text eol=lf
+lib/espeak/SUPPLIED.sha256 text eol=lf
+# Exact supplied Mespeak input; raw bytes are bound by SUPPLIED.sha256.
+lib/espeak/supplied/** -text whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab,cr-at-eol
 lib/espeak/supplied-r34-data.patch text eol=lf whitespace=-blank-at-eof
 *.sh text eol=lf
 *.pl text eol=lf

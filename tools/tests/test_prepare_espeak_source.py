@@ -19,6 +19,8 @@ SPEC.loader.exec_module(PREPARE)
 
 
 class PrepareEspeakSourceTests(unittest.TestCase):
+    legacy_metadata = {'source_repository': 'https://github.com/Pates2004/espeak-1.44.05-x64',
+                       'engine_revision': 'a14831fd3af6b3df77ef23b854cd05ee05b12851'}
     def setUp(self):
         stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         self.workspace = project_materials_root(ROOT) / "prepare-espeak-tests" / (stamp + "-" + uuid.uuid4().hex[:12])
@@ -83,22 +85,24 @@ class PrepareEspeakSourceTests(unittest.TestCase):
             PREPARE.restore_exact_bytes(self.destination, digest)
         self.assertEqual(self.destination.read_bytes(), b"different\n")
 
-    def test_fetch_failure_stops_before_patch_and_validation(self):
+    def test_legacy_fetch_failure_stops_before_patch_and_validation(self):
         def run(arguments, check):
             self.assertTrue(check)
             if "fetch" in arguments:
                 raise subprocess.CalledProcessError(1, arguments)
 
-        with mock.patch.object(PREPARE.subprocess, "run", side_effect=run) as runner:
+        with mock.patch.object(PREPARE.json, 'loads', return_value=self.legacy_metadata), \
+                mock.patch.object(PREPARE.subprocess, "run", side_effect=run) as runner:
             with mock.patch.object(PREPARE.PROVENANCE, "validate_supplied_data") as validate:
                 with self.assertRaises(subprocess.CalledProcessError):
                     PREPARE.prepare(self.destination)
                 validate.assert_not_called()
                 self.assertFalse(any("apply" in call.args[0] for call in runner.call_args_list))
 
-    def test_pinned_sequence_checks_patch_then_validates_all_bytes(self):
+    def test_legacy_pinned_sequence_checks_patch_then_validates_all_bytes(self):
         expected = {"src/engine.cpp": "engine", "dictsource/pl_list": "dictionary"}
-        with mock.patch.object(PREPARE.subprocess, "run") as runner:
+        with mock.patch.object(PREPARE.json, 'loads', return_value=self.legacy_metadata), \
+                mock.patch.object(PREPARE.subprocess, "run") as runner:
             with mock.patch.object(PREPARE.PROVENANCE, "read_hashes", side_effect=[
                     {"src/engine.cpp": "engine"}, {"dictsource/pl_list": "dictionary"}]):
                 with mock.patch.object(PREPARE, "restore_exact_bytes") as restore:
@@ -112,6 +116,30 @@ class PrepareEspeakSourceTests(unittest.TestCase):
         self.assertIn("--binary", commands[6])
         self.assertEqual(restore.call_args_list, [mock.call(self.destination / name, digest) for name, digest in expected.items()])
         validate.assert_called_once_with(self.destination)
+
+    def test_current_default_validates_bundled_input_without_fetch_or_export(self):
+        with mock.patch.object(PREPARE.PROVENANCE, 'validate_supplied_data', return_value={'accepted':True}) as validate, \
+                mock.patch.object(PREPARE.subprocess, 'run') as runner, \
+                mock.patch.object(PREPARE.shutil, 'copyfile') as copy:
+            self.assertEqual(PREPARE.prepare(), {'accepted':True})
+            validate.assert_called_once_with(PREPARE.PROVENANCE.supplied_source())
+            runner.assert_not_called()
+            copy.assert_not_called()
+
+    def test_explicit_export_copies_exact_declared_bytes_without_git(self):
+        supplied=self.workspace/'supplied'
+        original=supplied/'src/engine.cpp'
+        original.parent.mkdir(parents=True)
+        original.write_bytes(b'engine input\r\n')
+        names={'src/engine.cpp':hashlib.sha256(original.read_bytes()).hexdigest()}
+        with mock.patch.object(PREPARE.PROVENANCE, 'supplied_source', return_value=supplied), \
+                mock.patch.object(PREPARE.PROVENANCE, 'read_hashes', return_value=names), \
+                mock.patch.object(PREPARE.PROVENANCE, 'validate_supplied_data', return_value={'accepted':True}) as validate, \
+                mock.patch.object(PREPARE.subprocess, 'run') as runner:
+            self.assertEqual(PREPARE.prepare(self.destination), {'accepted':True})
+        self.assertEqual((self.destination/'src/engine.cpp').read_bytes(),original.read_bytes())
+        self.assertEqual(validate.call_args_list,[mock.call(supplied),mock.call(self.destination)])
+        runner.assert_not_called()
 
     def test_provenance_failure_is_not_accepted(self):
         with mock.patch.object(PREPARE.PROVENANCE, "validate_supplied_data", side_effect=ValueError("mismatch")):

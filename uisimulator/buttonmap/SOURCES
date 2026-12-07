@@ -89,7 +89,11 @@ fiio-m3k.c
 #elif CONFIG_KEYPAD == SHANLING_Q1_PAD
 shanling-q1.c
 #elif CONFIG_KEYPAD == RG_NANO_PAD
+#ifdef RG35XXH
+rg35xxh.c
+#else
 rg-nano.c
+#endif
 #elif CONFIG_KEYPAD == HIBY_R3PROII_PAD
 #ifdef HIBY_R1
 hiby-r1.c

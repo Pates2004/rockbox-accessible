@@ -35,6 +35,9 @@
 #include "string-extra.h"
 #include "rbpaths.h"
 #include "logf.h"
+#if defined(RG35XXH) && !defined(SIMULATOR)
+#include "rg35xxh.h"
+#endif
 
 /* PIVOT_ROOT adds a fixed prefix to all paths */
 #if defined(BOOTLOADER) || defined(CHECKWPS) || defined(SIMULATOR) || defined(__PCTOOL__)
@@ -203,6 +206,16 @@ const char * handle_special_dirs(const char *dir, unsigned flags,
                                  char *buf, const size_t bufsize)
 {
     (void) flags; (void) buf; (void) bufsize;
+#if defined(RG35XXH) && !defined(SIMULATOR)
+    if (!strncmp(dir, ROCKBOX_DIR, ROCKBOX_DIR_LEN) &&
+        (dir[ROCKBOX_DIR_LEN] == '/' || dir[ROCKBOX_DIR_LEN] == '\0'))
+    {
+        char data[RG35XXH_PATH_MAX];
+        if (!rg35xxh_data_directory(data, sizeof(data))) return NULL;
+        int length = snprintf(buf, bufsize, "%s%s", data, dir + ROCKBOX_DIR_LEN);
+        return length >= 0 && (size_t)length < bufsize ? buf : NULL;
+    }
+#endif
 #ifdef HAVE_SPECIAL_DIRS
 #define HOME_DIR_LEN (sizeof(HOME_DIR)-1)
     /* This replaces HOME_DIR (ie '<HOME'>') with runtime rbhome */

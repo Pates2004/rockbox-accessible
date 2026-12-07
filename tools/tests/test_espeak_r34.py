@@ -16,21 +16,16 @@ ROOT = Path(__file__).resolve().parents[2]
 ENGINE = ROOT / "lib/espeak/engine"
 UPSTREAM_REVISION = "a14831fd3af6b3df77ef23b854cd05ee05b12851"
 sys.path.insert(0, str(ROOT / "lib/espeak"))
-from data_provenance import validate_supplied_data
+from data_provenance import validate_supplied_data, supplied_source
 
 
 class EspeakR34Tests(unittest.TestCase):
     def test_version(self):
-        self.assertIn('"1.44.05-r34 Windows x64"',
+        self.assertIn('"1.44.05-r40 Windows x64"',
                       (ENGINE / "synthdata.cpp").read_text(encoding="utf-8"))
 
     def test_supplied_provenance(self):
-        supplied = ROOT.parent / "espeak-1.44.05-source"
-        if not (supplied / ".git").exists():
-            self.skipTest("Supplied source checkout unavailable")
-        revision = subprocess.check_output(
-            ["git", "-C", str(supplied), "rev-parse", "HEAD"], text=True).strip()
-        self.assertEqual(revision, UPSTREAM_REVISION)
+        supplied = supplied_source()
         manifest = ROOT / "lib/espeak/UPSTREAM.sha256"
         for line in manifest.read_text(encoding="utf-8").splitlines():
             expected, relative = line.split(None, 1)

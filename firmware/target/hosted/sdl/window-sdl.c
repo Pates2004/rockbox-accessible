@@ -211,9 +211,9 @@ void sdl_window_setup(void)
     int depth = LCD_DEPTH < 8 ? 16 : LCD_DEPTH;
     Uint32 flags = SDL_WINDOW_ALLOW_HIGHDPI;
 
-#if 0
+#if defined(RG35XXH) && !defined(SIMULATOR)
     /* Fullscreen mode might be desired */
-    flags |= SDL_WINDOW_FULLSCREEN;
+    flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
 #else
     if (display_zoom == 1)
         flags |= SDL_WINDOW_RESIZABLE;

@@ -11,10 +11,10 @@ wydania od zera lub bajt w bajt. Instrukcja dla współtwórców jest
 
 [English](BUILD-ACCESSIBLE.md)
 
-Znane ograniczenie etykiet roboczych: część skryptów Sansy nadal nadaje historyczną
-nazwę r29, choć wspólne źródła korzystają z r34. Sprawdzaj rewizję silnika
-w manifeście, nie tę nazwę. Nie oznacza to aktualizacji ani ponownej weryfikacji
-zachowanych wydań Sansy. HiBy R1 ma odrębną, aktualną ścieżkę wersjonowania.
+Wspólnym silnikiem dla wszystkich urządzeń jest Mespeak z dostawy r49.
+Jego wewnętrzny napis wersji nadal podaje r40, a skopiowane metadane Git starszy
+commit bazowy; dokładną dostawę identyfikują manifesty plików. Zachowane wydania
+Sans i HiBy nie zostały przebudowane z powodu tej aktualizacji źródeł.
 
 Starszy klon Windows może zachować CRLF w `lib/espeak/License.txt` mimo aktualizacji
 reguł Git. Jeśli kontrola zgłosi niezgodną sumę tej licencji, nie wyłączaj jej.
@@ -27,7 +27,7 @@ To źródła rozwojowe, nie uniwersalny firmware. Zacznij od symulatora SDL.
 [Opis projektu](../README.md) rozróżnia wspólny rdzeń, obsługiwane cele i prace
 niedokończone. Kod nie oznacza jeszcze zaakceptowanego nowego wydania na sprzęt.
 
-## 1. Repozytorium i dokładne dane eSpeaka
+## 1. Repozytorium i dokładne dane Mespeak
 
 Potrzebujesz Gita i Pythona co najmniej 3.12. W przykładach katalog źródeł nazywa
 się `rockbox`; polecenia wykonuj z jego katalogu głównego.
@@ -38,20 +38,17 @@ cd rockbox
 python3 -B tools/prepare_espeak_source.py
 ```
 
-Pomocnik pobiera publiczny commit eSpeaka
-`a14831fd3af6b3df77ef23b854cd05ee05b12851`, nakłada dołączoną poprawkę danych
-i sprawdza sumy źródeł silnika oraz wszystkich 283 plików danych i 88 źródeł
-słowników. Odtwarza też dokładne zakończenia wierszy, w tym mieszane LF/CRLF
-w polskich źródłach. Nie przebudowuje po cichu słownika i nie używa eSpeak NG.
+Pomocnik sprawdza dołączoną dostawę Mespeak r49 w `lib/espeak/supplied`:
+45 plików źródeł rdzenia, 283 pliki danych, 88 źródeł słowników, oryginalny
+README i licencję. Domyślnie niczego nie pobiera ani nie tworzy dodatkowej kopii.
+Tego wejścia używają buildery wszystkich urządzeń. `lib/espeak/engine` zawiera
+rdzeń po zachowaniu poprawek potrzebnych Rockboxowi.
 
-Domyślnie powstaje **sąsiedni** katalog `espeak-1.44.05-source`. Istniejący katalog
-nie zostanie nadpisany. Inne nowe miejsce wskaż przez `--destination /pełna/ścieżka`,
-a następnie przekaż je builderowi przez `--espeak-source /pełna/ścieżka`.
-Istniejące dane sprawdzisz przez `--check-only --destination /pełna/ścieżka`.
-Nieudane pobranie pozostawia katalog do diagnozy; nie naprawia ani nie kasuje
-Twoich źródeł. Internet jest potrzebny do pierwszego pobrania, nie do działania
-syntezy. Zmodyfikowany silnik jest już w `lib/espeak/engine`; osobny katalog
-dostarcza oryginalne źródła i zgodne dane potrzebne także przy dystrybucji.
+Osobny eksport można jawnie utworzyć przez `--destination /pełna/nowa/ścieżka`
+i wskazać builderowi przez `--espeak-source`. Istniejące dane sprawdzisz przez
+`--check-only --destination /pełna/ścieżka`; nie zostaną nadpisane. Nie nakładaj
+starej poprawki danych r34 na nową dostawę. Jej dokładne bajty obejmują manifesty,
+nie sam numer wersji ani skopiowany commit bazowy.
 
 ## 2. Katalogi wynikowe
 

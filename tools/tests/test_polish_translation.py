@@ -141,7 +141,7 @@ FOLLOWUP_FIXES = (
     ),
 )
 TTS_TRANSLATIONS = {
-    "LANG_TTS": ("eSpeak settings", "Ustawienia eSpeak"),
+    "LANG_TTS": ("Mespeak settings", "Ustawienia Mespeak"),
     "LANG_TTS_ENABLED": ("Speech synthesis", "Synteza mowy"),
     "LANG_TTS_LANGUAGE": ("Speech language", "Język syntezy mowy"),
     "LANG_TTS_VARIANT": ("Voice variant", "Wariant głosu"),

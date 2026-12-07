@@ -210,8 +210,9 @@ $(RBINFO): $(BUILDDIR)/$(BINARY)
 	$(SILENT)echo Creating $(@F)
 	$(SILENT)$(TOOLSDIR)/mkinfo.pl $@
 
-$(DEPFILE) dep:
+$(DEPFILE) dep: $(BUILDDIR)/Makefile $(BUILDDIR)/autoconf.h $(sort $(PREPROCESS_INPUTS))
 	$(call PRINTS,Generating dependencies)
+	@: > "$(DEPFILE)_"
 	$(call mkdepfile,$(DEPFILE)_,$(SRC))
 	$(call mkdepfile,$(DEPFILE)_,$(OTHER_SRC:%.lua=))
 	$(call mkdepfile,$(DEPFILE)_,$(ASMDEFS_SRC))

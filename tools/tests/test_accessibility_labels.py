@@ -8,7 +8,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def phrases(language):
+def phrases(language, target=None):
     result = {}
     for block in re.findall(r"<phrase>(.*?)</phrase>",
                             (ROOT / f"apps/lang/{language}.lang").read_text(encoding="utf-8"), re.S):
@@ -19,7 +19,9 @@ def phrases(language):
         for section in ("source", "dest", "voice"):
             contents = re.search(rf"<{section}>(.*?)</{section}>", block, re.S)
             if contents:
-                value = re.search(r'\*:\s*"([^"]*)"', contents[1])
+                value = re.search(re.escape(target) + r':\s*"([^"]*)"', contents[1]) if target else None
+                if value is None:
+                    value = re.search(r'\*:\s*"([^"]*)"', contents[1])
                 if value:
                     sections[section] = value[1]
         result[identifier[1]] = sections
@@ -47,7 +49,7 @@ class AccessibilityLabelTests(unittest.TestCase):
     def test_accessibility_menu_names(self):
         self.assert_label("LANG_VOICE", "Accessibility", "Dostępność")
         self.assert_label("LANG_TALKBOX_SETTINGS", "Talkbox settings", "Ustawienia Talkbox")
-        self.assert_label("LANG_TTS", "eSpeak settings", "Ustawienia eSpeak")
+        self.assert_label("LANG_TTS", "Mespeak settings", "Ustawienia Mespeak")
         self.assert_label("LANG_ACCESSIBILITY", "Touch exploration settings", "Ustawienia przeglądania dotykowego")
         self.assert_label("LANG_ACCESSIBILITY_BUTTONS", "Physical button settings", "Ustawienia przycisków fizycznych")
         self.assert_label("LANG_ACCESSIBILITY_ENABLED", "Explore by touch", "Przeglądanie dotykowe")

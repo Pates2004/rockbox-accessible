@@ -976,7 +976,11 @@ class HibyPackageTests(unittest.TestCase):
             path.write_bytes(b'Synthetic exact engine data fixture')
         notice = self.directory / 'NOTICE.txt'
         notice.write_bytes(NOTICE)
-        with mock.patch.object(package, 'ROOT', repository):
+        # This source-list/mode fixture deliberately has no complete engine
+        # delivery. Full supplied-source validation has its own integration cases.
+        with mock.patch.object(package, 'ROOT', repository), \
+                mock.patch.object(package.shared, 'release_source_files',
+                                  side_effect=lambda root, prefix: package.shared.source_files(root)):
             files, frozen, modes = package.freeze_sources(engine, {'NOTICE.txt': notice})
         self.assertEqual(files['rockbox/source.c'].read_bytes(), b'Modified source fixture')
         self.assertIn('rockbox/new.c', files)

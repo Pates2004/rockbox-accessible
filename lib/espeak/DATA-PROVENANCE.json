@@ -1,39 +1,50 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "engine_revision": "a14831fd3af6b3df77ef23b854cd05ee05b12851",
-  "engine_version": "1.44.05-r34 Windows x64",
+  "engine_name": "Mespeak",
+  "delivery_version": "r49",
+  "engine_version": "1.44.05-r40 Windows x64",
   "source_repository": "https://github.com/Pates2004/espeak-1.44.05-x64",
-  "supplied_working_tree": "D:/Rockbox/espeak-1.44.05-source",
-  "data_manifest_sha256": "8ed383e197973f4699c4f6499c20eed3d34e725d044b97531098d84ba2055132",
-  "upstream_manifest_sha256": "b980492ecd8fc75ad954752b70986f1daf09dbeb9cafed897d30d61bd585f584",
+  "supplied_working_tree": "lib/espeak/supplied",
+  "data_manifest_sha256": "361835bde5ef3e6f9747bee6bfc3ede181ca9d27c2a0c94a74d206823980e7be",
+  "upstream_manifest_sha256": "e83411bcb2e2fb5ee4c5cd62f5a4fe0d8120ab634cbb79eddaa398018bb74201",
+  "supplied_manifest_sha256": "4f94940855e2932ee4514c6bc5ef40c412e0a6c06cb7ad69e4a6fb37b268efaf",
   "runtime_file_count": 283,
   "dictionary_source_file_count": 88,
   "previous_delivery": {
-    "archive": "rockbox-hibyr1-espeak-r34-alpha11-20261017-source.tar.gz",
-    "sha256": "cc742fb6f7449212bafc2bcace70499cea7b84e3a952da449739cc8cf82897e1",
-    "version": "r34-alpha11-20261017"
+    "data_manifest_sha256": "8ed383e197973f4699c4f6499c20eed3d34e725d044b97531098d84ba2055132",
+    "upstream_manifest_sha256": "b980492ecd8fc75ad954752b70986f1daf09dbeb9cafed897d30d61bd585f584",
+    "name": "Accepted Rockbox Mespeak/eSpeak r34 input"
   },
   "changed_since_previous_delivery": [
     {
       "path": "dictsource/pl_list",
-      "previous_bytes": 46363,
-      "previous_sha256": "d74869cedd46121226fd1ee92d13d02476edf577aec6dfc303a59b824a0d23b2",
-      "bytes": 46346,
-      "sha256": "c401e56f6467d9fb51b253b333a6da5ff3de4c9425a6cef43e4eb7915d594180"
+      "previous_sha256": "c401e56f6467d9fb51b253b333a6da5ff3de4c9425a6cef43e4eb7915d594180",
+      "sha256": "2ee9f7354605198ac9ac977fc52f7d4ba1e951880ef99510d6da29500621717a",
+      "bytes": 46347
+    },
+    {
+      "path": "dictsource/pl_rules",
+      "previous_sha256": "98912b94bd1c6787502a3e5f88cf0c6a9e4252339de1615491e92cee8872eb2a",
+      "sha256": "e838c4dd460f37da0203a4cc20ad03dedc0ece080de02dd9a3141ddf1d78297b",
+      "bytes": 13692
     },
     {
       "path": "espeak-data/pl_dict",
-      "previous_bytes": 38352,
-      "previous_sha256": "0856492b1a316c26eda88c28f0732ce7a0314c96b17b5741867114f295b7670c",
-      "bytes": 38350,
-      "sha256": "4ba408bc999a1a63e68ce610dbecd956fd989467c2202e58f4a6dae03def5217"
+      "previous_sha256": "4ba408bc999a1a63e68ce610dbecd956fd989467c2202e58f4a6dae03def5217",
+      "sha256": "c37227a5ed7fc8d4884481386141c7cd7a7a7ad0eac3f72d37d5865e5f8708cb",
+      "bytes": 38990
     }
   ],
-  "unchanged_polish_rules": {
-    "path": "dictsource/pl_rules",
-    "bytes": 13464,
-    "sha256": "98912b94bd1c6787502a3e5f88cf0c6a9e4252339de1615491e92cee8872eb2a",
-    "note": "Byte-identical to alpha11; only the supplied minus-name dictionary exception and compiled dictionary changed."
-  },
-  "integration_policy": "Read exact working-tree runtime bytes from espeak-data and ship matching dictsource in corresponding source. Do not import unrelated README, workflows or Windows build changes into the vendored engine."
+  "changed_engine_sources": [
+    "src/setlengths.cpp",
+    "src/synth_mbrola.cpp",
+    "src/synthdata.cpp",
+    "src/synthesize.cpp",
+    "src/translate.cpp",
+    "src/phonemelist.cpp",
+    "src/speak_lib.h",
+    "src/synthesize.h"
+  ],
+  "integration_policy": "Use this exact Mespeak core/data delivery for all targets. Retain Rockbox portability and bounded-runtime patches. Raw supplied core, runtime and dictionary sources are tracked for reproducible public builds; Windows SAPI application code is not part of the firmware. The original source checkout is not modified."
 }

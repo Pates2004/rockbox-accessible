@@ -1,3 +1,4 @@
+/* Updated to the supplied Mespeak delivery, 2026-12-07. */
 /***************************************************************************
  *   Copyright (C) 2005 to 2007 by Jonathan Duddington                     *
  *   email: jonsd@users.sourceforge.net                                    *
@@ -397,6 +398,12 @@ void SetParameter(int parameter, int value, int relative)
 	case espeakWORDGAP:
 		if(new_value < 0) new_value = 0;
 		if(new_value > (SHRT_MAX/14)) new_value = SHRT_MAX/14;
+		break;
+
+	case espeakPHRASEPAUSE:
+	case espeakSENTENCEPAUSE:
+		if(new_value < 0) new_value = 0;
+		if(new_value > 1000) new_value = 1000;
 		break;
 
 	case espeakEMPHASIS:

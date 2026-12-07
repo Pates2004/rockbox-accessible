@@ -17,7 +17,7 @@ SIMOBJ = $(call c2obj,$(SIMSRC))
 OTHER_SRC += $(SIMSRC)
 
 SIMLIB = $(BUILDDIR)/uisimulator/libuisimulator.a
-ifeq (yes,$(APPLICATION))
+ifneq (,$(filter yes,$(APPLICATION))$(filter rg35xxh,$(MODELNAME)))
 UIBMP=
 else
 UIBMP=$(BUILDDIR)/UI256.bmp
@@ -35,6 +35,10 @@ ifeq ($(UNAME), Darwin)
 else
 	$(call PRINTS,LD $(BINARY))$(CC) -o $@ -Wl,--start-group $^ -Wl,--end-group $(LDOPTS) $(GLOBAL_LDOPTS) \
 	-Wl,$(LDMAP_OPT),$(BUILDDIR)/rockbox.map
+endif
+
+ifeq ($(MODELNAME):$(APPLICATION),rg35xxh:yes)
+	$(SILENT)cp $@ $(BUILDDIR)/rockbox.elf
 endif
 	$(SILENT)$(call objcopy,$@,$@)
 

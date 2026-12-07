@@ -9,16 +9,14 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "lib/espeak"))
 sys.path.insert(0, str(ROOT / "lib/espeak/tests"))
-from data_provenance import read_hashes, validate_supplied_data
+from data_provenance import read_hashes, validate_supplied_data, validate_packaged_data, supplied_source
 from run_data_tests import compare
 
 
 class SuppliedDataTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.supplied = ROOT.parent / "espeak-1.44.05-source"
-        if not (cls.supplied / ".git").exists():
-            raise unittest.SkipTest("Supplied eSpeak checkout unavailable")
+        cls.supplied = supplied_source()
 
     def reject_mutated_bytes(self, relative, pattern):
         original = Path.read_bytes
@@ -37,9 +35,20 @@ class SuppliedDataTests(unittest.TestCase):
         self.assertEqual(len(provenance["runtime_data"]), 283)
         self.assertEqual(len(provenance["dictsource"]), 88)
         self.assertEqual(provenance["runtime_data"]["pl_dict"],
-                         "4ba408bc999a1a63e68ce610dbecd956fd989467c2202e58f4a6dae03def5217")
+                         "c37227a5ed7fc8d4884481386141c7cd7a7a7ad0eac3f72d37d5865e5f8708cb")
         self.assertEqual(provenance["dictsource"]["pl_list"],
-                         "c401e56f6467d9fb51b253b333a6da5ff3de4c9425a6cef43e4eb7915d594180")
+                         "2ee9f7354605198ac9ac977fc52f7d4ba1e951880ef99510d6da29500621717a")
+        self.assertEqual(provenance['engine_name'], 'Mespeak')
+        self.assertEqual(provenance['delivery_version'], 'r49')
+
+    def test_complete_supplied_core_is_checked_beyond_compiled_subset(self):
+        self.reject_mutated_bytes('src/speak.cpp', 'Supplied Mespeak source bytes changed: src/speak.cpp')
+
+    def test_manifest_bytes_survive_git_lf_normalization_and_package_reconstruction(self):
+        for name in ('UPSTREAM.sha256', 'DATA.sha256', 'SUPPLIED.sha256', 'DATA-PROVENANCE.json'):
+            self.assertNotIn(b'\r', (ROOT/'lib/espeak'/name).read_bytes())
+        provenance=validate_supplied_data(self.supplied)
+        validate_packaged_data(provenance, provenance['runtime_data'])
 
     def test_dictionary_change_at_same_commit_is_rejected(self):
         self.reject_mutated_bytes("espeak-data/pl_dict", "working-tree bytes changed: espeak-data/pl_dict")

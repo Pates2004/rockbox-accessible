@@ -197,12 +197,8 @@ class SimulatorTargetTests(unittest.TestCase):
         self.assertEqual(manifest['kind'], kind)
         self.assertEqual(manifest['version'], EXPECTED_VERSIONS[target]['windows' if windows else 'linux'])
         self.assertEqual(manifest['engine_revision'], builder.ENGINE_REVISION)
-        if target == 'hibyr1':
-            self.assertEqual(manifest['espeak_data_provenance'], self.provenance)
-            self.assertGreaterEqual(self.data_validation.call_count, 3)
-        else:
-            self.assertNotIn('espeak_data_provenance', manifest)
-            self.data_validation.assert_not_called()
+        self.assertEqual(manifest['espeak_data_provenance'], self.provenance)
+        self.assertGreaterEqual(self.data_validation.call_count, 3)
         self.assertEqual(manifest['plugin_abi'], 0xe007)
         self.assertEqual(manifest['windows_system_imports'], ['KERNEL32.dll', 'USER32.dll'] if windows else [])
         self.assertEqual(validator.validate_clean_profile(release, manifest)['tts rate'], '175')
@@ -378,11 +374,13 @@ class SimulatorTargetTests(unittest.TestCase):
         self.assertTrue((build / 'rockboxui.exe').exists())
         self.assertFalse((self.release_root / 'simwindows-hibyr1/manifest.json').exists())
 
-    def test_sansa_builds_do_not_require_current_r1_data(self):
-        self.data_validation.side_effect = AssertionError('R1 data validation must not gate Sansa')
-        self.invoke('--target', 'sansaclipzip', '--build-only')
-        self.data_validation.assert_not_called()
-        self.assert_build('sansaclipzip', 'build-espeak-windows-clipzip', 'clipzip-windows-development')
+    def test_sansa_builds_require_current_shared_data(self):
+        self.data_validation.side_effect = ValueError('Shared Mespeak data changed')
+        with self.assertRaisesRegex(ValueError, 'Shared Mespeak data changed'):
+            self.invoke('--target', 'sansaclipzip', '--build-only')
+        self.data_validation.assert_called_once()
+        self.preserve.assert_not_called()
+        self.run.assert_not_called()
 
     def test_hiby_r1_cannot_package_a_sansa_build(self):
         self.prepare_build('build-espeak-windows-hibyr1', 'sansaclipzip')

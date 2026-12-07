@@ -18,7 +18,7 @@ from project_materials import confined_path, project_materials_root
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'lib/espeak'))
-from data_provenance import validate_packaged_data, validate_supplied_data
+from data_provenance import validate_packaged_data, validate_supplied_data, supplied_source
 
 TARGET = shared.FirmwareTarget('hibyr1', 'hibyr1', 'HiBy R1', 124, 124, b'')
 PREFIX = 'mipsel-rockbox-linux-gnu-'
@@ -650,7 +650,7 @@ def freeze_sources(source, notices, alsa_sources=None):
     files = {}
     modes = {}
     for prefix, repository in (('rockbox', ROOT), ('espeak-1.44.05-source', source)):
-        selected = shared.source_files(repository)
+        selected = shared.release_source_files(repository, prefix)
         selected = {name: path for name, path in selected.items() if name not in shared.SOURCE_BINARY_ASSETS
                     and PurePosixPath(name).suffix.lower() not in shared.IMAGE_SUFFIXES | {'.r1', '.upt'}}
         if prefix == 'espeak-1.44.05-source':
@@ -673,7 +673,7 @@ def assert_frozen(source, notices, expected, modes, alsa_sources=None):
     current = freeze_sources(source, notices, alsa_sources)
     if current[1] != expected or current[2] != modes:
         raise RuntimeError('Sources/notices/modes changed after freeze; this build must not be published')
-    revision = subprocess.check_output(['git', '-C', str(source), 'rev-parse', 'HEAD'], text=True).strip()
+    revision = validate_supplied_data(source)['engine_revision']
     if revision != ENGINE_REVISION:
         raise RuntimeError('Supplied eSpeak source revision changed after freeze')
     validate_supplied_data(source)
@@ -1066,7 +1066,7 @@ def main(argv=None):
     parser.add_argument('--version', help='Unique experimental identifier, e.g. r29-alpha1-20261010')
     parser.add_argument('--jobs', type=int, default=min(os.cpu_count() or 2, 8))
     parser.add_argument('--toolchain-bin', type=Path, help='Exact hosted GCC 9.5.0 bin directory; otherwise use PATH')
-    parser.add_argument('--espeak-source', type=Path, default=ROOT.parent / 'espeak-1.44.05-source')
+    parser.add_argument('--espeak-source', type=Path, default=supplied_source())
     parser.add_argument('--toolchain-notices', type=Path, help='Actual toolchain license/provenance files for the source and application packages')
     parser.add_argument('--alsa-source', type=Path, help='Original verified ALSA 1.0.26 archive in the toolchain downloads directory, required for packaging/publication')
     mode.add_argument('--publish', action='store_true', help='Explicitly publish a verified staged package after runtime evidence checks')
@@ -1099,7 +1099,7 @@ def main(argv=None):
     if sys.platform != 'linux':
         parser.error('Build inside Linux/WSL with the exact hosted MIPS GCC 9.5.0 toolchain')
     source = arguments.espeak_source.resolve(strict=True)
-    revision = subprocess.check_output(['git', '-C', str(source), 'rev-parse', 'HEAD'], text=True).strip()
+    revision = validate_supplied_data(source)['engine_revision']
     if revision != ENGINE_REVISION:
         raise RuntimeError(f'Expected supplied eSpeak source commit {ENGINE_REVISION}, found {revision}')
     provenance = validate_supplied_data(source)

@@ -1,3 +1,4 @@
+/* Updated to the supplied Mespeak delivery, 2026-12-07. */
 /***************************************************************************
  *   Copyright (C) 2005 to 2007 by Jonathan Duddington                     *
  *   email: jonsd@users.sourceforge.net                                    *
@@ -610,6 +611,7 @@ void MakePhonemeList(Translator *tr, int post_pause, int start_sentence)
 			phlist[ix].env = PITCHfall;
 		}
 
+		phlist[ix].extra_pause_ms = 0;
 		phlist[ix].prepause = 0;
 		phlist[ix].amp = 20;          // default, will be changed later
 		phlist[ix].pitch1 = 255;
@@ -620,6 +622,7 @@ void MakePhonemeList(Translator *tr, int post_pause, int start_sentence)
 
 	phlist[ix].phcode = phonPAUSE;
    phlist[ix].type = phPAUSE;  // terminate with 2 Pause phonemes
+	phlist[ix].extra_pause_ms = 0;
 	phlist[ix].length = post_pause;  // length of the pause, depends on the punctuation
 	phlist[ix].sourceix = end_sourceix;
 	phlist[ix].synthflags = 0;
@@ -628,6 +631,7 @@ void MakePhonemeList(Translator *tr, int post_pause, int start_sentence)
 	phlist[ix].phcode = phonPAUSE;
    phlist[ix].type = phPAUSE;
 	phlist[ix].length = 0;
+	phlist[ix].extra_pause_ms = 0;
 	phlist[ix].sourceix=0;
 	phlist[ix].synthflags = 0;
    phlist[ix++].ph = phoneme_tab[phonPAUSE_SHORT];

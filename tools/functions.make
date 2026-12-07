@@ -19,9 +19,12 @@
 # the shell. To safely pass a literal "#", it has to go in a variable.
 _hash_ = \#
 
-preprocess = $(shell $(CC) $(PPCFLAGS) $(2) -E -P -x c -include config.h $(1) | \
+_preprocess_checked = $(if $(filter %/__ROCKBOX_PREPROCESS_FAILED__,$(1)),$(error C preprocessor failed for $(2)),$(1))
+
+preprocess = $(eval PREPROCESS_INPUTS += $(1))$(call _preprocess_checked,$(shell \
+		{ $(CC) $(PPCFLAGS) $(2) -E -P -x c -include config.h $(1) || printf '\n__ROCKBOX_PREPROCESS_FAILED__\n'; } | \
 		grep -v "^$(_hash_)" | grep -v "^ *$$" | \
-		sed -e 's:^..*:$(dir $(1))&:')
+		sed -e 's:^..*:$(dir $(1))&:'),$(1))
 
 preprocess2file = $(SILENT)$(CC) $(PPCFLAGS) $(3) -E -P -x c -include config.h $(1) -o $(2)
 
@@ -54,12 +57,12 @@ else
 endif
 
 # calculate dependencies for a list of source files $(2) and output them to $(1)
-mkdepfile = $(SILENT)perl $(TOOLSDIR)/multigcc.pl $(CC) $(PPCFLAGS) $(OTHER_INC) -MG -MM -include config.h -- $(2) | \
+mkdepfile = $(SILENT)perl $(TOOLSDIR)/multigcc.pl $(CC) $(PPCFLAGS) $(OTHER_INC) -MG -MM -include config.h -- $(2) > $(1).raw && \
 	sed -e "s: lang.h: lang/lang.h:" \
 	-e 's:_asmdefs.o:_asmdefs.h:' \
-	-e "s: max_language_size.h: lang/max_language_size.h:" | \
-	$(TOOLSDIR)/addtargetdir.pl $(ROOTDIR) $(BUILDDIR) \
-	>> $(1)
+	-e "s: max_language_size.h: lang/max_language_size.h:" $(1).raw > $(1).mapped && \
+	$(TOOLSDIR)/addtargetdir.pl $(ROOTDIR) $(BUILDDIR) < $(1).mapped >> $(1) && \
+	rm -f $(1).raw $(1).mapped
 
 # function to create .bmp dependencies
 bmpdepfile = $(SILENT) \

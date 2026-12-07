@@ -259,7 +259,7 @@ int input_time_consume(int button, int cursorpos)
             self.assertEqual(self.constant("ACCESSIBILITY_ACTION_" + name), value)
         self.assertEqual(self.calls(), (0, 0))
         self.assertEqual(self.library.probe_save(), 1)
-        self.assertEqual(self.library.probe_disk_content(), core.default_config(factory=True))
+        self.assertEqual(self.library.probe_disk_content(), core.default_config(enabled=0, factory=True))
 
     def test_every_supported_action_migrates_and_round_trips_for_all_versions(self):
         for version, maximum in core.VERSION_ACTION_LIMITS.items():
@@ -529,6 +529,7 @@ int input_time_consume(int button, int cursorpos)
         for event in PASSIVE_POWER_EVENTS:
             with self.subTest(event=hex(event)):
                 self.setUp()
+                self.library.probe_enable(True)
                 self.library.probe_assign(1, 17)
                 self.touch("TOUCHEVENT_PRESS", 10, 300, 400)
                 self.touch("TOUCHEVENT_CONTACT", 40, 250, 400)
@@ -544,6 +545,7 @@ int input_time_consume(int button, int cursorpos)
         for event in PASSIVE_POWER_EVENTS:
             with self.subTest(event=hex(event)):
                 self.setUp()
+                self.library.probe_enable(True)
                 self.library.probe_assign(17, 17)
                 self.touch("TOUCHEVENT_PRESS", 10)
                 self.touch("TOUCHEVENT_RELEASE", 50)
@@ -598,6 +600,7 @@ int input_time_consume(int button, int cursorpos)
                 self.assertEqual(self.calls(), (0, 0))
             with self.subTest(event=hex(event), source="touch"):
                 self.setUp()
+                self.library.probe_enable(True)
                 self.library.probe_assign(1, 17)
                 self.touch("TOUCHEVENT_PRESS", 10, 300, 400)
                 self.touch("TOUCHEVENT_CONTACT", 40, 250, 400)
@@ -627,6 +630,7 @@ int input_time_consume(int button, int cursorpos)
                 self.assertEqual(self.calls(), (0, 0))
             with self.subTest(reset=reset, source="touch"):
                 self.setUp()
+                self.library.probe_enable(True)
                 self.library.probe_assign(1, 17)
                 self.touch("TOUCHEVENT_PRESS", 10, 300, 400)
                 self.touch("TOUCHEVENT_CONTACT", 40, 250, 400)
@@ -645,6 +649,9 @@ int input_time_consume(int button, int cursorpos)
             for kind, slot in (("stroke", 1), ("double", 17), ("hold", 18)):
                 with self.subTest(action=action, kind=kind):
                     self.setUp()
+                    # Factory touch browsing is off. This case exercises
+                    # explicitly enabled gestures with synthesis unavailable.
+                    self.library.probe_enable(True)
                     self.library.probe_assign(slot, action)
                     self.library.probe_speech_available(False)
                     self.gesture(kind)
@@ -745,6 +752,7 @@ int input_time_consume(int button, int cursorpos)
                 self.assertEqual(self.library.input_touch_pending(), 0)
 
     def test_double_waits_for_third_window_even_when_triple_unassigned(self):
+        self.library.probe_enable(True)
         self.library.probe_assign(17, 17)
         context = self.constant("CONTEXT_STD")
         self.taps(2)
@@ -778,6 +786,7 @@ int input_time_consume(int button, int cursorpos)
                 ("CONTEXT_QUICKSCREEN", "ACTION_NONE")):
             with self.subTest(context=context_name):
                 self.setUp()
+                self.library.probe_enable(True)
                 context = self.constant(context_name)
                 self.touch("TOUCHEVENT_PRESS", 10, context=context)
                 self.touch("TOUCHEVENT_RELEASE", 50, context=context)

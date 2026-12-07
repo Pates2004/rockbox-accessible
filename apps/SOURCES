@@ -3,6 +3,9 @@
 logfdisp.c
 #endif
 action.c
+#ifdef RG35XXH
+menus/rg35xxh_menu.c
+#endif
 #ifdef HAVE_RTC_ALARM
 alarm_menu.c
 #endif
@@ -58,7 +61,7 @@ tts_reader_settings.c
 accessibility_screen.c
 accessibility_shortcut.c
 accessibility_services.c
-#if defined(SANSA_CLIPPLUS) || defined(SANSA_CLIPZIP)
+#if defined(SANSA_CLIPPLUS) || defined(SANSA_CLIPZIP) || defined(RG35XXH)
 accessibility_power.c
 #endif
 #endif

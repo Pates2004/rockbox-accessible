@@ -30,6 +30,7 @@ TARGETS = {
     'sansaclipplus': {'target_id': 66, 'label': 'Clip+', 'release': 'simwindows', 'root_items': 10},
     'sansaclipzip': {'target_id': 68, 'label': 'Clip Zip', 'release': 'simwindows-clipzip', 'root_items': 10},
     'hibyr1': {'target_id': 124, 'label': 'HiBy R1', 'release': 'simwindows-hibyr1', 'root_items': 8},
+    'rg35xxh': {'target_id': 126, 'label': 'RG35XX H', 'release': 'simwindows-rg35xxh', 'root_items': 8},
 }
 
 
@@ -102,6 +103,8 @@ def validate_clean_profile(directory, manifest):
             'accessibility shortcut voice files': 'off', 'accessibility shortcut touch': 'on',
             'accessibility shortcut curtain': 'off',
         })
+        if manifest.get('target') == 'rg35xxh':
+            expected.pop('accessibility shortcut touch')
     settings = {}
     for line in (disk / '.rockbox/config.cfg').read_text(encoding='utf-8').splitlines():
         key, separator, value = line.partition(':')
@@ -258,6 +261,8 @@ def main():
                 run['default_speech_disabled'] = True
 
                 def press(key, settle=0.12):
+                    if arguments.target == 'rg35xxh' and key == 'Left':
+                        key = 'BackSpace'  # Console B; Left is list page-up.
                     if inputs is not None:
                         inputs.press('Right' if key == 'Return' else key)
                         time.sleep(settle)
@@ -274,9 +279,10 @@ def main():
                     time.sleep(1)
                 else:
                     for _ in range(3):
-                        press('Escape', 0.10)
+                        press('f' if arguments.target == 'rg35xxh' else 'Escape', 0.10)
                 language = 'en'
                 run['triple_power_sent'] = True
+                run['shortcut_button'] = 'Select' if arguments.target == 'rg35xxh' else 'Power'
                 # Require real activation before the optional CFG can enable speech.
                 activation_deadline = time.monotonic() + 25
                 while time.monotonic() < activation_deadline:
@@ -337,7 +343,40 @@ def main():
                     time.sleep(0.15)
                     send_key(process.pid, window, key, False, environment)
                 time.sleep(0.8)
-            shutdown(process, window, environment)
+            if arguments.target == 'rg35xxh' and standard:
+                from test_accessibility_labels import phrases
+                labels = phrases('polski' if language == 'pl' else 'english', target='rg35xxh')
+                journey = []
+
+                def console_step(key, identifier):
+                    expected = labels[identifier]['voice']
+                    offset = len(log.read_text(encoding='utf-8', errors='replace'))
+                    press(key)
+                    deadline = time.monotonic() + 12
+                    while time.monotonic() < deadline:
+                        spoken = log.read_text(encoding='utf-8', errors='replace')[offset:]
+                        if (re.search(r'^TTS: ' + re.escape(expected) + r'\s*$', spoken, re.MULTILINE)
+                                and re.search(r'TTS utterance:[^\r\n]*' + re.escape(expected), spoken)):
+                            journey.append(dict(key=key, identifier=identifier, speech=spoken))
+                            return
+                        if process.poll() is not None:
+                            raise AssertionError('Console menu exited during speech validation')
+                        time.sleep(0.05)
+                    raise AssertionError('Missing actual console speech: ' + identifier)
+
+                # The preceding root journey returns to Files. Enter Settings,
+                # then the target-only third category after Sound and Playback.
+                press('Down'); press('Down')
+                console_step('Down', 'LANG_SETTINGS')
+                press('Return', 0.8); press('Down')
+                console_step('Down', 'LANG_RG_PLATFORM')
+                console_step('Return', 'LANG_RG_INFO')
+                console_step('Down', 'LANG_RG_BLUETOOTH')
+                console_step('Return', 'LANG_RG_STATUS')
+                console_step('Return', 'LANG_RG_UNAVAILABLE')
+                run['console_menu_journey'] = journey
+                run['pc_radio_control_unavailable'] = True
+            shutdown(process, window, environment, keys=('g','c') if arguments.target == 'rg35xxh' else ('Escape',))
             text = log.read_text(encoding='utf-8', errors='replace')
             parameters = (f'TTS parameters: language={language} variant= rate=175 pitch=50 '
                           'volume=100 range=50 wordgap=0 punctuation=0')
@@ -524,7 +563,9 @@ def main():
         report['native_modules'] = len(modules)
         report['checks'].append('all installed codecs and plugins are native x64 modules')
         report['checks'].append(f'all module exports have {target["label"]} target and matching codec/eSpeak plugin ABI')
-        source = ROOT.parent / 'espeak-1.44.05-source/espeak-data'
+        sys.path.insert(0, str(ROOT / 'lib/espeak'))
+        from data_provenance import supplied_source
+        source = supplied_source() / 'espeak-data'
         data = release / 'simdisk/.rockbox/espeak-data'
         if inventory(source) != inventory(data):
             raise AssertionError('eSpeak data differs from supplied checkout')

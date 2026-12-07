@@ -53,9 +53,9 @@ set -e
 set -o pipefail
 cd /absolute/path/to/rockbox
 export ROCKBOX_SRC="$(pwd -P)"
-export ESPEAK_SRC="$(dirname "$ROCKBOX_SRC")/espeak-1.44.05-source"
+export ESPEAK_SRC="$ROCKBOX_SRC/lib/espeak/supplied"
 export JOBS=4
-export VERSION="r34-native-local-$(date -u +%Y%m%dT%H%M%SZ)"
+export VERSION="mespeak-r49-native-local-$(date -u +%Y%m%dT%H%M%SZ)"
 ```
 
 If you prepared eSpeak elsewhere, change `ESPEAK_SRC` to that same location.

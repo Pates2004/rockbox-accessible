@@ -510,6 +510,13 @@
 #define UI_LCD_POSX                 46
 #define UI_LCD_POSY                 61
 
+#elif defined(RG35XXH)
+#define UI_TITLE                    "Anbernic RG35XX H"
+#define UI_WIDTH                    LCD_WIDTH
+#define UI_HEIGHT                   LCD_HEIGHT
+#define UI_LCD_POSX                 0
+#define UI_LCD_POSY                 0
+
 #elif defined(RG_NANO)
 #define UI_TITLE                    "Anbernic RG Nano"
 #define UI_WIDTH                    370

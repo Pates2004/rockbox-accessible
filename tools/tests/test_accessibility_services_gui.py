@@ -568,6 +568,9 @@ def menu_items(source, name):
 def source_layout():
     settings = (ROOT / "apps/menus/settings_menu.c").read_text(encoding="utf-8")
     main = (ROOT / "apps/menus/main_menu.c").read_text(encoding="utf-8")
+    # This fixture describes HiBy R1. Exclude only the explicitly guarded
+    # console row; all existing ordering/duplicate assertions remain in force.
+    main = re.sub(r'#ifdef RG35XXH\n\s*&rg35xxh_system_item,\n#endif\n', '', main)
     display = (ROOT / "apps/menus/display_menu.c").read_text(encoding="utf-8")
     accessibility = menu_items(settings, "voice_settings_menu")
     require(accessibility == list(ACCESSIBILITY_BASELINE),

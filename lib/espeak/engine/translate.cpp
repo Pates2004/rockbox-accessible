@@ -1,3 +1,4 @@
+/* Updated to the supplied Mespeak delivery, 2026-12-07. */
 /* Modified for Rockbox Accessible integration; change notice dated 2026-10-21.
  * Local integration changes are described in ../README.md.
  */
@@ -3227,6 +3228,14 @@ if((c == '/') && (tr->langopts.testing & 2) && IsDigit09(next_in) && IsAlpha(pre
 	}
 
 	MakePhonemeList(tr, clause_pause, new_sentence);
+	// An EOF clause without punctuation retains the native end pause only.
+	if(count_words > 0 && clause_pause > 0 && (terminator & 0x10000) == 0)
+	{
+		if(terminator & CLAUSE_BIT_SENTENCE)
+			phoneme_list[n_phoneme_list - 2].extra_pause_ms = param_stack[0].parameter[espeakSENTENCEPAUSE];
+		else if(terminator & CLAUSE_BIT_CLAUSE)
+			phoneme_list[n_phoneme_list - 2].extra_pause_ms = param_stack[0].parameter[espeakPHRASEPAUSE];
+	}
 
 	if(embedded_count && (n_embedded_list > 0))   // ???? is this needed
 	{

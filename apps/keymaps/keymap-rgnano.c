@@ -37,6 +37,13 @@
  */
 
 static const struct button_mapping button_context_standard[]  = {
+#ifdef RG35XXH
+    { ACTION_LIST_VOLUP,        BUTTON_VOL_UP,               BUTTON_NONE },
+    { ACTION_LIST_VOLUP,        BUTTON_VOL_UP|BUTTON_REPEAT, BUTTON_NONE },
+    { ACTION_LIST_VOLDOWN,      BUTTON_VOL_DOWN,             BUTTON_NONE },
+    { ACTION_LIST_VOLDOWN,      BUTTON_VOL_DOWN|BUTTON_REPEAT, BUTTON_NONE },
+    { ACTION_STD_KEYLOCK,       BUTTON_L2|BUTTON_R2,         BUTTON_NONE },
+#endif
     { ACTION_STD_PREV,          BUTTON_UP,                  BUTTON_NONE },
     { ACTION_STD_PREVREPEAT,    BUTTON_UP|BUTTON_REPEAT,    BUTTON_NONE },
     { ACTION_STD_NEXT,          BUTTON_DOWN,                BUTTON_NONE },
@@ -52,6 +59,16 @@ static const struct button_mapping button_context_standard[]  = {
 }; /* button_context_standard */
 
 static const struct button_mapping button_context_wps[]  = {
+#ifdef RG35XXH
+    { ACTION_WPS_VOLUP,         BUTTON_VOL_UP,               BUTTON_NONE },
+    { ACTION_WPS_VOLUP,         BUTTON_VOL_UP|BUTTON_REPEAT, BUTTON_NONE },
+    { ACTION_WPS_VOLDOWN,       BUTTON_VOL_DOWN,             BUTTON_NONE },
+    { ACTION_WPS_VOLDOWN,       BUTTON_VOL_DOWN|BUTTON_REPEAT, BUTTON_NONE },
+    { ACTION_WPS_PLAY,          RC_BUTTON_PLAY|BUTTON_REL,   RC_BUTTON_PLAY },
+    { ACTION_WPS_SKIPPREV,      RC_BUTTON_PREVSONG|BUTTON_REL, RC_BUTTON_PREVSONG },
+    { ACTION_WPS_SKIPNEXT,      RC_BUTTON_NEXTSONG|BUTTON_REL, RC_BUTTON_NEXTSONG },
+    { ACTION_STD_KEYLOCK,       BUTTON_L2|BUTTON_R2,         BUTTON_NONE },
+#endif
     { ACTION_WPS_PLAY,              BUTTON_A|BUTTON_REL,            BUTTON_A },
     { ACTION_WPS_STOP,              BUTTON_A|BUTTON_REPEAT,         BUTTON_A },
     { ACTION_WPS_STOP,              BUTTON_L|BUTTON_REPEAT,         BUTTON_NONE },

@@ -40,7 +40,7 @@
 /* NOTE:  target-specific hosted HOME_DIR resides in filesystem-app.c */
 #if !defined(APPLICATION) || defined(SAMSUNG_YPR0) || defined(SAMSUNG_YPR1) || \
     defined(DX50) || defined(DX90) || defined(SONY_NWZ_LINUX) || \
-    defined(HIBY_LINUX) || defined(FIIO_M3K_LINUX) || defined(N3DS)
+    defined(HIBY_LINUX) || defined(FIIO_M3K_LINUX) || defined(N3DS) || defined(RG35XXH)
 
 #define HOME_DIR "/"
 
@@ -53,8 +53,13 @@
 
 #define RB_ROOT_VOL_HIDDEN(v)   (IF_MV_VOL(v) == 0)
 #define RB_ROOT_CONTENTS_DIR    "/" IF_MV("<0>")
+#ifdef RG35XXH
+#define REC_BASE_DIR        ROCKBOX_DIR "/Recordings"
+#define PLAYLIST_CATALOG_DEFAULT_DIR ROCKBOX_DIR "/Playlists"
+#else
 #define REC_BASE_DIR        HOME_DIR "Recordings"
 #define PLAYLIST_CATALOG_DEFAULT_DIR HOME_DIR "Playlists"
+#endif
 
 #elif defined(RG_NANO)
 #define HOME_DIR            ROCKBOX_DIR

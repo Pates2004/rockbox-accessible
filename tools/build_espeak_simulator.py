@@ -19,12 +19,20 @@ from project_materials import project_materials_root as _project_materials_root,
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'lib/espeak'))
-from data_provenance import validate_packaged_data, validate_supplied_data
+from data_provenance import validate_packaged_data, validate_supplied_data, supplied_source
+from build_espeak_clipplus import DEFAULT_CONFIG
 
 ENGINE_REVISION = "a14831fd3af6b3df77ef23b854cd05ee05b12851"
 TARGETS = {"sansaclipplus": ("clipplus", "Clip+"),
            "sansaclipzip": ("clipzip", "Clip Zip"),
-           "hibyr1": ("hibyr1", "HiBy R1")}
+           "hibyr1": ("hibyr1", "HiBy R1"),
+           "rg35xxh": ("rg35xxh", "Anbernic RG35XX H")}
+
+
+def default_configuration(target):
+    if target not in TARGETS:
+        raise ValueError('Unknown simulator target: '+target)
+    return DEFAULT_CONFIG.replace(b'accessibility shortcut touch: on\n', b'') if target == 'rg35xxh' else DEFAULT_CONFIG
 
 
 def digest(path):
@@ -191,17 +199,21 @@ def main():
     parser.add_argument("--platform", choices=("linux", "windows"), default="windows")
     parser.add_argument("--target", choices=tuple(TARGETS), default="sansaclipplus")
     parser.add_argument("--version", help="Explicit build/package version; must match the compiled executable")
+    parser.add_argument("--allow-experimental-espeak", action="store_true",
+                        help="Acknowledge that RG35XX H still requires physical device testing")
     parser.add_argument("--sdl-sdk", type=Path,
                         default=_project_materials_root(ROOT) / "toolchains/SDL2-2.32.10/x86_64-w64-mingw32")
-    parser.add_argument("--espeak-source", type=Path, default=ROOT.parent / "espeak-1.44.05-source")
+    parser.add_argument("--espeak-source", type=Path, default=supplied_source())
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--build-only", action="store_true")
     mode.add_argument("--package-only", action="store_true")
     arguments = parser.parse_args()
+    if arguments.target == "rg35xxh" and not arguments.allow_experimental_espeak:
+        parser.error("RG35XX H is experimental: add --allow-experimental-espeak; report results in an issue or pull request")
     if arguments.jobs < 1:
         parser.error("--jobs must be positive")
     source = arguments.espeak_source.resolve()
-    provenance = validate_supplied_data(source) if arguments.target == "hibyr1" else None
+    provenance = validate_supplied_data(source)
     ensure_ignored(["Workspace", "installfiles"])
     windows = arguments.platform == "windows"
     target_slug, target_name = TARGETS[arguments.target]
@@ -209,7 +221,7 @@ def main():
     release = contained(_project_materials_root(ROOT, "installfiles") / (f"simwindows{suffix}" if windows else f"{target_slug}-espeak-simulator"))
     if release.exists() and not arguments.build_only:
         raise RuntimeError("An installed simulator already exists. Preserve it with its user data in snapshots before repackaging; the new release must use clean defaults.")
-    revision = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
+    revision = provenance['engine_revision']
     if revision != ENGINE_REVISION:
         raise RuntimeError(f"Expected supplied eSpeak revision {ENGINE_REVISION}, found {revision}")
     data = source / "espeak-data"
@@ -223,6 +235,10 @@ def main():
         version = "0ed3734e5e-espeak-r29-clipzip-" + ("win-" if windows else "") + "alpha8-20261011"
     elif arguments.target == "hibyr1":
         version = "0ed3734e5e-espeak-r34-hibyr1-" + ("win-alpha20-20261025" if windows else "alpha15-20261023")
+    elif arguments.target == "rg35xxh":
+        version = "mespeak-r49-rg35xxh-" + ("win-" if windows else "") + "alpha1-20261207"
+    if provenance.get('delivery_version') == 'r49':
+        version = "mespeak-r49-" + target_slug + ("-win-" if windows else "-") + "alpha1-20261207"
     if arguments.version:
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}", arguments.version):
             parser.error("Use a safe version identifier, up to 80 characters")
@@ -244,6 +260,8 @@ def main():
                                    "--type=as6" if windows else "--type=s", "--integrated-espeak"]
         if not windows:
             configuration_arguments.append("--sdl-threads")
+        if arguments.allow_experimental_espeak:
+            configuration_arguments.append("--allow-experimental-espeak")
         run(configuration_arguments, build, build / "configure.log", environment)
         run(["make", f"-j{arguments.jobs}"], build, build / "build.log", environment)
     if arguments.build_only:
@@ -274,15 +292,16 @@ def main():
     if not windows:
         shutil.copy2(ROOT / "tools" / "run-espeak-simulator.sh", release / "launch.sh")
         shutil.copy2(ROOT / "tools" / "run-espeak-simulator.cmd", release / "Uruchom.cmd")
-    shutil.copy2(build / "UI256.bmp", release / "UI256.bmp")
+    if arguments.target != "rg35xxh":
+        shutil.copy2(build / "UI256.bmp", release / "UI256.bmp")
     shutil.copy2(ROOT / "lib" / "espeak" / "License.txt", release / "eSpeak-LICENSE.txt")
     shutil.copy2(ROOT / "lib/espeak/sonic/LICENSE", release / "Sonic-LICENSE.txt")
     shutil.copy2(ROOT / "lib/espeak/sonic/README.md", release / "Sonic-PROVENANCE.md")
-    polish_guide = "ESPEAK-HIBYR1-PL.md" if arguments.target == "hibyr1" else (
+    polish_guide = "ESPEAK-RG35XXH-PL.md" if arguments.target == "rg35xxh" else "ESPEAK-HIBYR1-PL.md" if arguments.target == "hibyr1" else (
         "ESPEAK-WINDOWS-PL.md" if windows else "ESPEAK-PL.md")
     shutil.copy2(ROOT / "docs" / polish_guide, release / "CZYTAJ.md")
     if windows:
-        english_guide = "ESPEAK-HIBYR1.md" if arguments.target == "hibyr1" else "ESPEAK-WINDOWS.md"
+        english_guide = "ESPEAK-RG35XXH.md" if arguments.target == "rg35xxh" else "ESPEAK-HIBYR1.md" if arguments.target == "hibyr1" else "ESPEAK-WINDOWS.md"
         shutil.copy2(ROOT / "docs" / english_guide, release / "README.md")
         shutil.copy2(sdk.parent / "LICENSE.txt", release / "SDL2-LICENSE.txt")
         for name in ("ESPEAK.md", "ESPEAK-PL.md", "ESPEAK-TARGETS.md", "ESPEAK-TARGETS-PL.md",
@@ -318,16 +337,9 @@ def main():
                          "ACCESSIBILITY-SHORTCUT.md", "ACCESSIBILITY-SHORTCUT-PL.md"):
                 shutil.copy2(ROOT / "docs" / name, release / name)
     configuration = disk / ".rockbox" / "config.cfg"
-    configuration.write_text("lang: /.rockbox/langs/english.lng\ntalk menu: off\ntalk dir: spell\n"
-                             "talk file: spell\ntalk dir clip: off\ntalk file clip: off\n"
-                             "tts enabled: off\ntts language: system\ntts variant: \ntts rate: 175\n"
-                             "tts rate scale: percent\ntts punctuation: none\n"
-                             "tts ducking: on\ntts ducking level: 25\n"
-                             "tts pitch: 50\ntts volume: 100\ntts range: 50\ntts wordgap: 0\n"
-                             "accessibility shortcut enabled: on\naccessibility shortcut tts: on\n"
-                             "accessibility shortcut voice files: off\naccessibility shortcut touch: on\n"
-                             "accessibility shortcut curtain: off\nvolume: -25\n", encoding="utf-8")
-    shutil.copy2(ROOT / "docs/profiles/Accessible-Polish.cfg", release / "Accessible-Polish.cfg")
+    configuration.write_bytes(default_configuration(arguments.target))
+    profile = "Accessible-Polish-RG35XXH.cfg" if arguments.target == "rg35xxh" else "Accessible-Polish.cfg"
+    shutil.copy2(ROOT / "docs/profiles" / profile, release / "Accessible-Polish.cfg")
     imports = []
     if windows:
         headers = subprocess.check_output(['x86_64-w64-mingw32-objdump', '-p', str(executable)], text=True)

@@ -446,7 +446,28 @@ unsigned long spdif_measure_frequency(void)
 
 static void sink_dma_init(void)
 {
-    if (SDL_InitSubSystem(SDL_INIT_AUDIO))
+#if defined(RG35XXH) && !defined(SIMULATOR)
+    /* A PulseAudio/PipeWire server can move an active console stream between
+     * speakers, USB and Bluetooth. Respect explicit driver choices and retain
+     * SDL's normal fallback if this OS has no usable PulseAudio backend. */
+    bool prefer_pulse = false;
+    if (!getenv("SDL_AUDIODRIVER"))
+        for (int i = 0; i < SDL_GetNumAudioDrivers(); ++i)
+            if (!strcmp(SDL_GetAudioDriver(i), "pulseaudio"))
+            {
+                prefer_pulse = SDL_setenv("SDL_AUDIODRIVER", "pulseaudio", 1) == 0;
+                break;
+            }
+#endif
+    int audio_init = SDL_InitSubSystem(SDL_INIT_AUDIO);
+#if defined(RG35XXH) && !defined(SIMULATOR)
+    if (audio_init && prefer_pulse)
+    {
+        unsetenv("SDL_AUDIODRIVER");
+        audio_init = SDL_InitSubSystem(SDL_INIT_AUDIO);
+    }
+#endif
+    if (audio_init)
     {
         panicf("Could not initialize SDL audio subsystem!");
         return;

@@ -96,7 +96,7 @@ target/hosted/sdl/key_to_touch-sdl.c
 #endif
 #ifdef APPLICATION
 target/hosted/sdl/app/load_code-sdl-app.c
-#ifndef RG_NANO
+#if !defined(RG_NANO) && !defined(RG35XXH)
 target/hosted/sdl/app/button-application.c
 #endif
 #ifdef WIN32
@@ -310,6 +310,15 @@ target/hosted/anbernic/instant_play.c
 target/hosted/anbernic/button-rgnano.c
 target/hosted/anbernic/powermgmt-rgnano.c
 #endif /* RG_NANO */
+
+#if defined(RG35XXH)
+target/hosted/sdl/rg35xxh/button-target.c
+#ifndef SIMULATOR
+target/hosted/sdl/rg35xxh/platform-rg35xxh.c
+#else
+target/hosted/sdl/rg35xxh/platform-rg35xxh-sim.c
+#endif
+#endif
 
 /* Common */
 #ifndef BOOTLOADER

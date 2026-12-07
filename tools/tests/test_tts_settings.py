@@ -862,8 +862,8 @@ class TtsSettingsTests(unittest.TestCase):
             self.assertIn(source, polish[identifier])
         self.assertIn('"Talkbox settings"', english["LANG_TALKBOX_SETTINGS"])
         self.assertIn('"Ustawienia Talkbox"', polish["LANG_TALKBOX_SETTINGS"])
-        self.assertIn('"eSpeak settings"', english["LANG_TTS"])
-        self.assertIn('"Ustawienia eSpeak"', polish["LANG_TTS"])
+        self.assertIn('"Mespeak settings"', english["LANG_TTS"])
+        self.assertIn('"Ustawienia Mespeak"', polish["LANG_TTS"])
         self.assertIn('"Modulation"', english["LANG_TTS_RANGE"])
         self.assertIn('"Modulacja"', polish["LANG_TTS_RANGE"])
 

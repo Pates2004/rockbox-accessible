@@ -1,0 +1,1 @@
+/* No Rockbox ADC on this hosted target. */

@@ -1,3 +1,4 @@
+/* Updated to the supplied Mespeak delivery, 2026-12-07. */
 /* Modified for Rockbox Accessible integration; change notice dated 2026-10-21.
  * Local integration changes are described in ../README.md.
  */
@@ -40,7 +41,7 @@
 #include "translate.h"
 #include "wave.h"
 
-const char *version_string = "1.44.05-r34 Windows x64";
+const char *version_string = "1.44.05-r40 Windows x64";
 const int version_phdata  = 0x014404;
 
 int option_device_number = -1;

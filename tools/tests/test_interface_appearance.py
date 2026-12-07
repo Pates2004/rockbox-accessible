@@ -67,7 +67,8 @@ class InterfaceAppearanceTests(unittest.TestCase):
                       for path in (SOURCE, SETTINGS, METADATA, FIXTURE, Path(__file__),
                                    ROOT / "apps/settings_list.h", ROOT / "firmware/export/lcd.h",
                                    ROOT / "firmware/common/strmemccpy.c",
-                                   ROOT / "firmware/common/itoa_buf.c", ROOT / "apps/misc.c")}
+                                   ROOT / "firmware/common/itoa_buf.c", ROOT / "apps/misc.c",
+                                   ROOT / "firmware/export/system.h")}
         cls.prepare_sources()
 
     @classmethod
@@ -109,7 +110,12 @@ class InterfaceAppearanceTests(unittest.TestCase):
 
         settings = SETTINGS.read_text(encoding="utf-8")
         misc = (ROOT / "apps/misc.c").read_text(encoding="utf-8")
-        generated = function_source(misc, "hex2dec") + function_source(misc, "hex_to_rgb")
+        system = (ROOT / 'firmware/export/system.h').read_text(encoding='utf-8')
+        bounds = re.findall(r'^#define (?:MIN|MAX)\([^\n]+', system, re.M)
+        if len(bounds) != 2:
+            raise RuntimeError('Expected the actual system MIN/MAX helpers')
+        generated = '\n'.join(bounds) + '\n'
+        generated += function_source(misc, "hex2dec") + function_source(misc, "hex_to_rgb")
         generated += function_source((ROOT / "firmware/common/strmemccpy.c").read_text(encoding="utf-8"),
                                      "strmemccpy")
         generated += function_source((ROOT / "firmware/common/itoa_buf.c").read_text(encoding="utf-8"),

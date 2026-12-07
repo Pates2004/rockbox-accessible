@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from sonic_checks import check_dependency
+from sonic_checks import check_dependency, ordinary_pcm_reference
 
 
 SOURCE = Path(__file__).resolve().parents[1]
@@ -13,12 +13,26 @@ SUPPLIED = SOURCE.parents[2] / "espeak-1.44.05-source"
 
 
 class LocalPatchProvenanceTests(unittest.TestCase):
+    def test_current_pcm_reference_is_input_bound_on_both_platforms(self):
+        supplied = SOURCE / 'supplied'
+        for platform, expected in (
+                ('linux', '0302116b4301197aa3ed6e9908f8590c1db8be14750afc599db8fbb4531c3486'),
+                ('win32', 'b31a4becb2aa772a191e5761d178903a7ab9dfc3224f28924a4fddb04f99f40f')):
+            with self.subTest(platform=platform), patch('sonic_checks.sys.platform', platform):
+                self.assertEqual(ordinary_pcm_reference(supplied), {'bytes': 14684080, 'sha256': expected})
+        original = Path.read_bytes
+        def altered(path):
+            value = original(path)
+            return value + b'changed' if path == supplied/'espeak-data/pl_dict' else value
+        with patch.object(Path, 'read_bytes', altered), self.assertRaisesRegex(SystemExit, 'No reviewed ordinary PCM reference'):
+            ordinary_pcm_reference(supplied)
+
     def test_exact_approved_local_sources(self):
         provenance = check_dependency(SOURCE)
         expected = {
             "engine/compiledict.cpp": "84849dae24db09a93995fc9f207ec3b3c593723324bb3243535d01bf0a343f22",
             "engine/dictionary.cpp": "bdaa52af9dbf35ae16942ea5d66741fae91e6e92f9a07430f90e214297502b15",
-            "engine/translate.cpp": "18c8c91d36f6ca2c24e904dbaa8015e512f5321f106bfa1f02abe42a5fef0b72",
+            "engine/translate.cpp": "b4c96ed52df00cfe1db1b09efb159d711bc94f5401eb05ee240be75de352ca21",
             "engine/tr_languages.cpp": "d29137d5cc2a2af4a44edfd37751752bd5fbe665d42dab68de89ddceffdbd8cc",
             "sonic/sonic.c": "9c1fe2a380bad7c9953859cbd43f267bce68d90bf95394c51f808372e905c34f",
         }
@@ -64,7 +78,7 @@ class LocalPatchProvenanceTests(unittest.TestCase):
 
     def test_original_manifests_remain_pinned(self):
         expected = {
-            "UPSTREAM.sha256": "b980492ecd8fc75ad954752b70986f1daf09dbeb9cafed897d30d61bd585f584",
+            "UPSTREAM.sha256": "e83411bcb2e2fb5ee4c5cd62f5a4fe0d8120ab634cbb79eddaa398018bb74201",
             "SONIC.sha256": "e624eb0dc42b097472821e757519351813621142548b24dcb2c4423975a49056",
         }
         provenance = json.loads((SOURCE / "LOCAL-PATCHES.json").read_text(encoding="utf-8"))

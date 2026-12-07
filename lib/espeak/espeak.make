@@ -1,7 +1,7 @@
 ifeq ($(ESPEAK),1)
 
 ifeq ($(ESPEAK_EXPERIMENTAL),1)
-$(warning Experimental Talkbox/eSpeak target $(MODELNAME), at your own risk / Cel eksperymentalny, na wlasna odpowiedzialnosc. Report results: https://github.com/Pates2004/rockbox-accessible/issues)
+$(warning Experimental Talkbox/Mespeak target $(MODELNAME), at your own risk / Cel eksperymentalny, na wlasna odpowiedzialnosc. Report results: https://github.com/Pates2004/rockbox-accessible/issues)
 endif
 
 ESPEAK_DIR := $(ROOTDIR)/lib/espeak

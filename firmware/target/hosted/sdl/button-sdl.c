@@ -246,6 +246,16 @@ static bool event_handler(SDL_Event *event)
 
     switch(event->type)
     {
+#ifdef RG35XXH
+    case SDL_CONTROLLERDEVICEADDED:
+    case SDL_CONTROLLERDEVICEREMOVED:
+    case SDL_CONTROLLERDEVICEREMAPPED:
+    case SDL_CONTROLLERBUTTONDOWN:
+    case SDL_CONTROLLERBUTTONUP:
+    case SDL_CONTROLLERAXISMOTION:
+        rg35xxh_controller_event(event);
+        break;
+#endif
 #if SDL_MAJOR_VERSION > 1
     case SDL_WINDOWEVENT:
         if (event->window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
@@ -377,6 +387,9 @@ void gui_message_loop(void)
 {
     SDL_Event event;
     bool quit;
+#ifdef RG35XXH
+    rg35xxh_controller_init();
+#endif
 
     do {
         /* wait for the next event */
@@ -685,7 +698,11 @@ int button_read_device(void)
     else
 #endif
 
+#ifdef RG35XXH
+    return btn | rg35xxh_controller_buttons();
+#else
     return btn;
+#endif
 }
 
 void button_init_device(void)

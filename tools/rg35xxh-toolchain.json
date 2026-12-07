@@ -1,0 +1,142 @@
+{
+  "format": 1,
+  "target": "aarch64-linux-gnu",
+  "glibc_max": "2.28",
+  "groups": {
+    "compiler": {
+      "directory": "rg35xxh-gcc8-buster",
+      "subdirectory": "sdk",
+      "index_url": "https://archive.debian.org/debian/dists/buster/main/binary-amd64/Packages.xz",
+      "index_sha256": "62e908201deef3b8e0a7da2e770925b31c8a54a8d22fad7cc058034978859a35",
+      "packages": [
+        {
+          "name": "binutils-aarch64-linux-gnu",
+          "version": "2.31.1-16",
+          "url": "https://archive.debian.org/debian/pool/main/b/binutils/binutils-aarch64-linux-gnu_2.31.1-16_amd64.deb",
+          "size": 2905148,
+          "sha256": "659f89d3c4ec31e1c37a8a687fbb3e91d608fcf30ee77054f216fd0044c63f4e"
+        },
+        {
+          "name": "binutils-common",
+          "version": "2.31.1-16",
+          "url": "https://archive.debian.org/debian/pool/main/b/binutils/binutils-common_2.31.1-16_amd64.deb",
+          "size": 2073408,
+          "sha256": "95c39f813e7c99f93d7de3bab571f4c2f52c917a64d4dc33be8ef7c4dad14adb"
+        },
+        {
+          "name": "cpp-8-aarch64-linux-gnu",
+          "version": "8.3.0-2cross1",
+          "url": "https://archive.debian.org/debian/pool/main/g/gcc-8-cross/cpp-8-aarch64-linux-gnu_8.3.0-2cross1_amd64.deb",
+          "size": 6251484,
+          "sha256": "0f569fd2c67ee63b920170259afa210d0035c4e450d613720f9ada7f78f19965"
+        },
+        {
+          "name": "g++-8-aarch64-linux-gnu",
+          "version": "8.3.0-2cross1",
+          "url": "https://archive.debian.org/debian/pool/main/g/gcc-8-cross/g++-8-aarch64-linux-gnu_8.3.0-2cross1_amd64.deb",
+          "size": 6821392,
+          "sha256": "f2b8496d0861e008b11db1531d7152409b11c34a080e93861450b3550509aaff"
+        },
+        {
+          "name": "gcc-8-aarch64-linux-gnu",
+          "version": "8.3.0-2cross1",
+          "url": "https://archive.debian.org/debian/pool/main/g/gcc-8-cross/gcc-8-aarch64-linux-gnu_8.3.0-2cross1_amd64.deb",
+          "size": 6680972,
+          "sha256": "7cc2a7509c22c2211360721a11a0acf7eedb0133c354aeae49a2fa27ba19d703"
+        },
+        {
+          "name": "gcc-8-aarch64-linux-gnu-base",
+          "version": "8.3.0-2cross1",
+          "url": "https://archive.debian.org/debian/pool/main/g/gcc-8-cross/gcc-8-aarch64-linux-gnu-base_8.3.0-2cross1_amd64.deb",
+          "size": 189968,
+          "sha256": "d9d41f6d88cbd8f105c5c003039b9c545f97f8ee8b9d5e3325310d0c90405632"
+        },
+        {
+          "name": "libbinutils",
+          "version": "2.31.1-16",
+          "url": "https://archive.debian.org/debian/pool/main/b/binutils/libbinutils_2.31.1-16_amd64.deb",
+          "size": 478412,
+          "sha256": "bae88af666531b3b46a5c1b54f699e7354264e6fc1654b02bb537f2076694b05"
+        },
+        {
+          "name": "libc6-arm64-cross",
+          "version": "2.28-7cross1",
+          "url": "https://archive.debian.org/debian/pool/main/c/cross-toolchain-base/libc6-arm64-cross_2.28-7cross1_all.deb",
+          "size": 1312228,
+          "sha256": "f42feb8e1161eb20b37d28e6035b03e52056ed083913df29efc7a23bfc83ae86"
+        },
+        {
+          "name": "libc6-dev-arm64-cross",
+          "version": "2.28-7cross1",
+          "url": "https://archive.debian.org/debian/pool/main/c/cross-toolchain-base/libc6-dev-arm64-cross_2.28-7cross1_all.deb",
+          "size": 2321784,
+          "sha256": "6b59a9f14a4f113a250f111d8d61cc2efd18936196f56b690b7720f4306d3bf8"
+        },
+        {
+          "name": "libgcc-8-dev-arm64-cross",
+          "version": "8.3.0-2cross1",
+          "url": "https://archive.debian.org/debian/pool/main/g/gcc-8-cross/libgcc-8-dev-arm64-cross_8.3.0-2cross1_all.deb",
+          "size": 833356,
+          "sha256": "67caccb980fd7b120fe25b7775ccaaedb33fac912f1c7811bd8b0228e8ff35e8"
+        },
+        {
+          "name": "libgcc1-arm64-cross",
+          "version": "1:8.3.0-2cross1",
+          "url": "https://archive.debian.org/debian/pool/main/g/gcc-8-cross/libgcc1-arm64-cross_8.3.0-2cross1_all.deb",
+          "size": 34176,
+          "sha256": "292590e9b58c6e01d79340cc53dd1c1499744445e0e71a978b1c11898a8167fa"
+        },
+        {
+          "name": "libisl19",
+          "version": "0.20-2",
+          "url": "https://archive.debian.org/debian/pool/main/i/isl/libisl19_0.20-2_amd64.deb",
+          "size": 586648,
+          "sha256": "d51e27d3fcba9bd0fe5f3303b61d08ebbd1a3bc57c40d467338b34f5d4ee762f"
+        },
+        {
+          "name": "libstdc++-8-dev-arm64-cross",
+          "version": "8.3.0-2cross1",
+          "url": "https://archive.debian.org/debian/pool/main/g/gcc-8-cross/libstdc++-8-dev-arm64-cross_8.3.0-2cross1_all.deb",
+          "size": 1483940,
+          "sha256": "6df78eb664964aa9ce271dbc8531202c2186ea51514b30e0b83ebba7ee8c2590"
+        },
+        {
+          "name": "libstdc++6-arm64-cross",
+          "version": "8.3.0-2cross1",
+          "url": "https://archive.debian.org/debian/pool/main/g/gcc-8-cross/libstdc++6-arm64-cross_8.3.0-2cross1_all.deb",
+          "size": 325328,
+          "sha256": "b81254316b1a6d12efdbd9e52290fc17fd06734941a2f48a4842485e50102cc0"
+        },
+        {
+          "name": "linux-libc-dev-arm64-cross",
+          "version": "4.19.20-1cross1",
+          "url": "https://archive.debian.org/debian/pool/main/c/cross-toolchain-base/linux-libc-dev-arm64-cross_4.19.20-1cross1_all.deb",
+          "size": 1208828,
+          "sha256": "70ba0f8341b9530dc1b3c6e7838916cf1502ce49fad3c45ed2477717d428ccdc"
+        }
+      ]
+    },
+    "sdl2": {
+      "directory": "rg35xxh-sdl2-buster",
+      "subdirectory": "sysroot",
+      "index_url": "https://archive.debian.org/debian/dists/buster/main/binary-arm64/Packages.xz",
+      "index_sha256": "5384109c4b8ee015a5a913b150f7e07216af14eac5dc1d55e83deee2bb159b95",
+      "packages": [
+        {
+          "name": "libsdl2-2.0-0",
+          "version": "2.0.9+dfsg1-1",
+          "url": "https://archive.debian.org/debian/pool/main/libs/libsdl2/libsdl2-2.0-0_2.0.9+dfsg1-1_arm64.deb",
+          "size": 363580,
+          "sha256": "9b6095f134e3d65edd789ffc44a5ea727ebf6b30e5bc84af5068769f5499027f"
+        },
+        {
+          "name": "libsdl2-dev",
+          "version": "2.0.9+dfsg1-1",
+          "url": "https://archive.debian.org/debian/pool/main/libs/libsdl2/libsdl2-dev_2.0.9+dfsg1-1_arm64.deb",
+          "size": 678560,
+          "sha256": "f234435019e3178c4f89afe7fd2f38d098a016d0c2aafbadeaf87e8743839098"
+        }
+      ]
+    }
+  }
+}

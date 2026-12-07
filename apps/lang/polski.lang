@@ -17174,13 +17174,13 @@
   desc: eSpeak settings menu
   user: core
   <source>
-    *: "eSpeak settings"
+    *: "Mespeak settings"
   </source>
   <dest>
-    *: "Ustawienia eSpeak"
+    *: "Ustawienia Mespeak"
   </dest>
   <voice>
-    *: "Ustawienia eSpeak"
+    *: "Ustawienia Mespeak"
   </voice>
 </phrase>
 <phrase>
@@ -23097,5 +23097,563 @@
   </dest>
   <voice>
     *: "Nazwa stacji i tekst RDS"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_PLATFORM
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Console"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Konsola"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Konsola"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_INFO
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "System and battery"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "System i bateria"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "System i bateria"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_OS
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Operating system"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "System operacyjny"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "System operacyjny"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_BATTERY
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Battery"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Bateria"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Bateria"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_BRIGHTNESS
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Brightness"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Jasność"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Jasność"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_BLUETOOTH
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Bluetooth"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Bluetooth"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Bluetooth"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_WIFI
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Wi-Fi"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Wi-Fi"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Wi-Fi"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_STATUS
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Current state"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Bieżący stan"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Bieżący stan"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_ENABLE
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Turn on"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Włącz"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Włącz"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_DISABLE
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Turn off"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Wyłącz"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Wyłącz"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_SCAN
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Search for devices"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Wyszukaj urządzenia"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Wyszukaj urządzenia"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_DEVICES
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Bluetooth devices"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Urządzenia Bluetooth"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Urządzenia Bluetooth"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_CONNECT
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Connect"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Połącz"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Połącz"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_DISCONNECT
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Disconnect"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Rozłącz"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Rozłącz"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_PAIR
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Pair and trust"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Sparuj i zaufaj"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Sparuj i zaufaj"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_FORGET
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Forget device"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Zapomnij urządzenie"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Zapomnij urządzenie"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_NETWORKS
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Available networks"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Dostępne sieci"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Dostępne sieci"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_SSID
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Network name"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Nazwa sieci"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Nazwa sieci"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_PASSWORD
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Network password (empty for an open network)"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Hasło sieci (puste dla sieci otwartej)"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Hasło sieci (puste dla sieci otwartej)"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_OUTPUTS
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Audio output"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Wyjście dźwięku"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Wyjście dźwięku"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_MEDIA
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Memory cards and USB drives"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Karty pamięci i nośniki USB"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Karty pamięci i nośniki USB"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_SD1
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "microSD 1"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "microSD 1"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "microSD 1"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_SD2
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "microSD 2"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "microSD 2"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "microSD 2"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_USB
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "USB drive"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Nośnik USB"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Nośnik USB"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_UNAVAILABLE
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Not available on this system"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Niedostępne w tym systemie"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Niedostępne w tym systemie"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_FAILED
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Operation failed"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Operacja nie powiodła się"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Operacja nie powiodła się"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_DONE
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Done"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Gotowe"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Gotowe"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_CANCELLED
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Operation cancelled"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Operacja anulowana"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Operacja anulowana"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_TIMEOUT
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Operation timed out"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Przekroczono czas operacji"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Przekroczono czas operacji"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_EMPTY
+  desc: RG35XX H hosted console integration
+  user: core
+  <source>
+    *: none
+    rg35xxh: "No devices or networks found"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Nie znaleziono urządzeń ani sieci"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Nie znaleziono urządzeń ani sieci"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_RG_TRUNCATED
+  desc: RG35XX H bounded system device list
+  user: core
+  <source>
+    *: none
+    rg35xxh: "Some entries could not be displayed"
+  </source>
+  <dest>
+    *: none
+    rg35xxh: "Niektórych pozycji nie udało się wyświetlić"
+  </dest>
+  <voice>
+    *: none
+    rg35xxh: "Niektórych pozycji nie udało się wyświetlić"
   </voice>
 </phrase>

@@ -14,7 +14,7 @@ import test_tts_plugin_translation as plugin_support
 ROOT = Path(__file__).resolve().parents[2]
 LABELS = {
     "LANG_TALKBOX_SETTINGS": ("*", "Ustawienia Talkbox"),
-    "LANG_TTS": ("*", "Ustawienia eSpeak"),
+    "LANG_TTS": ("*", "Ustawienia Mespeak"),
     "LANG_VOICE_MENU": (
         "*", "Używaj plików głosowych do czytania interfejsu",
     ),

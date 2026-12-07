@@ -1,4 +1,4 @@
-"""Verify dated notices without changing imported behavior or pinned inputs."""
+"""Verify historical integration notices and the reviewed supplied Mespeak update."""
 
 import hashlib
 import json
@@ -41,19 +41,35 @@ ENGINE_AFTER_STABILITY_FIX = {
     "translate.cpp": "04928658baf6ae6ea7aef0d819a02a9bdbc35d8f1a98558bf8fb4b25e20a37c8",
 }
 PINNED_INPUTS = {
-    "DATA.sha256": "8ed383e197973f4699c4f6499c20eed3d34e725d044b97531098d84ba2055132",
-    "DATA-PROVENANCE.json": "928a9694079ce80771b576ea882bdb6ce3f988be8ef4807b0c95326876f200a6",
-    "UPSTREAM.sha256": "b980492ecd8fc75ad954752b70986f1daf09dbeb9cafed897d30d61bd585f584",
+    "DATA.sha256": "361835bde5ef3e6f9747bee6bfc3ede181ca9d27c2a0c94a74d206823980e7be",
+    "DATA-PROVENANCE.json": "c1a5cadec46354b773b2c2f70fcf460cc86dfcefac582f7baeaf1d4c1ddcb5df",
+    "UPSTREAM.sha256": "e83411bcb2e2fb5ee4c5cd62f5a4fe0d8120ab634cbb79eddaa398018bb74201",
     "SONIC.sha256": "e624eb0dc42b097472821e757519351813621142548b24dcb2c4423975a49056",
     "supplied-r34-data.patch": "f5ae1afcf0e56f55d5e39db70f9a65eb191c68f03dda82a33bdd5a39f25d5364"
 }
 NOTICED_PATCH_HASHES = {
     "engine/compiledict.cpp": "84849dae24db09a93995fc9f207ec3b3c593723324bb3243535d01bf0a343f22",
     "engine/dictionary.cpp": "bdaa52af9dbf35ae16942ea5d66741fae91e6e92f9a07430f90e214297502b15",
-    "engine/translate.cpp": "18c8c91d36f6ca2c24e904dbaa8015e512f5321f106bfa1f02abe42a5fef0b72",
+    "engine/translate.cpp": "b4c96ed52df00cfe1db1b09efb159d711bc94f5401eb05ee240be75de352ca21",
     "engine/tr_languages.cpp": "d29137d5cc2a2af4a44edfd37751752bd5fbe665d42dab68de89ddceffdbd8cc",
     "sonic/sonic.c": "9c1fe2a380bad7c9953859cbd43f267bce68d90bf95394c51f808372e905c34f"
 }
+MESPEAK_NOTICE = b'/* Updated to the supplied Mespeak delivery, 2026-12-07. */\n'
+MESPEAK_CANDIDATES = {
+    "setlengths.cpp": "59d30426736b6d2205993b8b0b1aa55202a15869d9b9d46bbae5bfd0c7e372c3",
+    "synth_mbrola.cpp": "d2c77ac28c09a8897646c59103229f7420987b28997a25f372782904849956f5",
+    "synthdata.cpp": "7a7b760d60c71055c77aa567eb0993718ab27c012e9cac2c4fe2938f520c41ff",
+    "synthesize.cpp": "d41c3d8978389ffa9b52e5e5bd7e5d642a9b4f9de13483ece9bf129983cd77c3",
+    "translate.cpp": "b0b588188c78970202a11ca04382eb8a210d0335f548c54adb146f6b62e582aa",
+    "phonemelist.cpp": "16af9e2a3327ae5d154c1287921e15d3c0e20c65e2d98b02e8ae12d56fb7814d",
+    "speak_lib.h": "f58572ea25b8ed8aa7266763d01a18505e23bab142f91a762a85ecaa40e6989d",
+    "synthesize.h": "3f79390787a188e6a1190c4e61635be6609f263144a341f1fc09186c122de03d"
+}
+ENGINE_AFTER_MESPEAK_UPDATE = {
+    "synthdata.cpp": "8ded532a6bd7170ff10a75e6a7b7b96a54af939c15ae8a4743646d2dda2c1e13",
+    "translate.cpp": "173a29c78cbeb290e78371b83f5d96ee9c0322f65a59eac22019b1de52741f24"
+}
+
 SONIC_BEFORE_NOTICE = "fd4aeff267d1c971ec7b1c23bd0add262f267de57fd14e3e7f67b0e22b15daae"
 LICENSE_HASHES = {
     "License.txt": "d45163f51088e4ed8497c25d6acb9ceeae6cd5e1d4f176a921222b4c8bab409b",
@@ -82,6 +98,17 @@ def validate_notice(content, notice, previous_digest):
     if digest(original) != previous_digest:
         raise ValueError("Source bytes changed beyond the modification notice")
     return original
+
+
+def integration_notice(name):
+    return (MESPEAK_NOTICE if name in MESPEAK_CANDIDATES else b'') + ENGINE_NOTICE
+
+
+def imported_body(name):
+    content = (ESPEAK / 'engine' / name).read_bytes()
+    if name in MESPEAK_CANDIDATES:
+        return validate_notice(content, MESPEAK_NOTICE, MESPEAK_CANDIDATES[name])
+    return content
 
 
 def effective_git_attributes(paths, autocrlf):
@@ -133,9 +160,20 @@ class PublicSourceNoticeTests(unittest.TestCase):
         for name, checksum in ENGINE_BEFORE_NOTICES.items():
             with self.subTest(source=name):
                 content = (ESPEAK / "engine" / name).read_bytes()
-                original = validate_notice(content, ENGINE_NOTICE,
-                                           ENGINE_AFTER_STABILITY_FIX.get(name, checksum))
+                original = validate_notice(content, integration_notice(name),
+                    ENGINE_AFTER_MESPEAK_UPDATE.get(name, ENGINE_AFTER_STABILITY_FIX.get(name, checksum)))
                 self.assertIn(b"GNU General Public License", original)
+
+    def test_complete_mespeak_update_keeps_reviewed_notices_and_raw_source_bytes(self):
+        self.assertEqual(len(MESPEAK_CANDIDATES), 8)
+        for name in MESPEAK_CANDIDATES:
+            with self.subTest(source=name):
+                content = imported_body(name)
+                self.assertIn(b'GNU General Public License', content)
+                original = (ESPEAK / 'supplied/src' / name).read_bytes()
+                self.assertEqual(digest(original), read_manifest('UPSTREAM.sha256')['src/' + name])
+                if name not in ENGINE_BEFORE_NOTICES:
+                    self.assertEqual(content, original.replace(b'\r\n', b'\n'))
 
     def test_import_whitespace_exceptions_do_not_cover_integration_or_project_sources(self):
         paths = ["apps/tts.c", "lib/espeak/rb_espeak.cpp", "lib/espeak/native/native_runtime.c",
@@ -168,10 +206,12 @@ class PublicSourceNoticeTests(unittest.TestCase):
             if not relative.startswith("src/"):
                 continue
             name = relative.removeprefix("src/")
-            content = (ESPEAK / "engine" / name).read_bytes()
+            content = imported_body(name)
             if content.startswith(ENGINE_NOTICE):
                 content = content[len(ENGINE_NOTICE):]
-            if digest(content) != checksum:
+            supplied = (ESPEAK / 'supplied/src' / name).read_bytes()
+            self.assertEqual(digest(supplied), checksum)
+            if content != supplied.replace(b'\r\n', b'\n'):
                 changed.add(name)
         self.assertEqual(changed, set(ENGINE_BEFORE_NOTICES))
         self.assertEqual(len(changed), 12)
@@ -185,9 +225,11 @@ class PublicSourceNoticeTests(unittest.TestCase):
             if name in ENGINE_BEFORE_NOTICES:
                 continue
             with self.subTest(source=name):
-                content = (ESPEAK / "engine" / name).read_bytes()
+                content = imported_body(name)
                 self.assertFalse(content.startswith(ENGINE_NOTICE))
-                self.assertEqual(digest(content), checksum)
+                supplied = (ESPEAK / 'supplied/src' / name).read_bytes()
+                self.assertEqual(digest(supplied), checksum)
+                self.assertEqual(content, supplied.replace(b'\r\n', b'\n'))
             unchanged += 1
         self.assertEqual(unchanged, 18)
 
@@ -223,7 +265,7 @@ class PublicSourceNoticeTests(unittest.TestCase):
         expected_previous = {
             "engine/compiledict.cpp": upstream["src/compiledict.cpp"],
             "engine/dictionary.cpp": "399da9a17624f44abf776baa642eaf66367f6a6945223119407b4ef7962dc84e",
-            "engine/translate.cpp": "231876951f48ad9b71e40ee91d2b21d151dfd06150e3e797e40d1cca6808a453",
+            "engine/translate.cpp": "18c8c91d36f6ca2c24e904dbaa8015e512f5321f106bfa1f02abe42a5fef0b72",
             "engine/tr_languages.cpp": "5522cc826e3e584e35b3941a14d60fb8f6b6941d6f8c11c7da41f45bc8b18794",
             "sonic/sonic.c": sonic["sonic/sonic.c"],
         }
@@ -236,6 +278,8 @@ class PublicSourceNoticeTests(unittest.TestCase):
                 )
                 self.assertEqual(entry["supplied_sha256"], expected_original)
                 self.assertEqual(entry["previous_integrated_sha256"], previous)
+        self.assertEqual(patches['patches']['engine/translate.cpp']['earlier_previous_integrated_sha256'],
+                         '231876951f48ad9b71e40ee91d2b21d151dfd06150e3e797e40d1cca6808a453')
 
     def test_pinned_data_and_original_manifests_are_unchanged(self):
         for relative, checksum in PINNED_INPUTS.items():
@@ -281,7 +325,8 @@ class PublicSourceNoticeTests(unittest.TestCase):
             with self.subTest(source=name):
                 altered = (ESPEAK / "engine" / name).read_bytes() + b"\n"
                 with self.assertRaisesRegex(ValueError, "beyond the modification notice"):
-                    validate_notice(altered, ENGINE_NOTICE, checksum)
+                    validate_notice(altered, integration_notice(name),
+                        ENGINE_AFTER_MESPEAK_UPDATE.get(name, ENGINE_AFTER_STABILITY_FIX.get(name, checksum)))
         altered_sonic = (ESPEAK / "sonic/sonic.c").read_bytes() + b"\r\n"
         with self.assertRaisesRegex(ValueError, "beyond the modification notice"):
             validate_notice(altered_sonic, SONIC_NOTICE, SONIC_BEFORE_NOTICE)

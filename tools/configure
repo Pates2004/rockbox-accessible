@@ -250,6 +250,19 @@ EOF
 }
 
 simcc () {
+ # An SDL application target is configured before the requested simulator type.
+ # Re-entry must replace the first SDL link environment, not append to it.
+ if [ "$simcc_initialized" = "yes" ]; then
+   LDOPTS="$simcc_base_ldopts"
+   GLOBAL_LDOPTS="$simcc_base_global_ldopts"
+ else
+   simcc_initialized="yes"
+   simcc_base_ldopts="$LDOPTS"
+   simcc_base_global_ldopts="$GLOBAL_LDOPTS"
+ fi
+ # A hosted target may call simcc before simulator selection calls it again.
+ # Do not retain a header result from the previous host/compiler environment.
+ extradefines=`echo "$extradefines" | sed -e 's/-DOS_USE_BYTESWAP_H//g'`
  # default tool setup for native building
  prefixtools "$CROSS_COMPILE"
  ARG_ARM_THUMB=0 # can't use thumb in native builds
@@ -382,7 +395,7 @@ simcc () {
    echo "Linux host detected"
    LDOPTS="$LDOPTS -ldl"
    # newer glibc implementations use byteswap.h
-   if echo "#include <byteswap.h>" | gcc -E - > /dev/null 2>&1; then
+   if echo "#include <byteswap.h>" | $CC -E - > /dev/null 2>&1; then
        echo "Using byteswap.h"
        extradefines="$extradefines -DOS_USE_BYTESWAP_H"
    fi
@@ -1524,8 +1537,8 @@ help() {
     --thumb           Build with -mthumb (for ARM builds)
     --no-thumb        The opposite of --thumb (don't use thumb even for targets
                       where this is the default
-    --integrated-espeak  Enable in-process Talkbox/eSpeak (other players experimental)
-    --allow-experimental-espeak  Acknowledge unvalidated Talkbox/eSpeak targets
+    --integrated-espeak  Enable in-process Talkbox/Mespeak (other players experimental)
+    --allow-experimental-espeak  Acknowledge unvalidated Talkbox/Mespeak targets
     --sdl-threads     Force use of SDL threads. They have inferior performance,
                       but are better debuggable with GDB and valgrind
     --no-sdl-threads  Disallow use of SDL threads. This prevents the default
@@ -1729,6 +1742,7 @@ cat <<EOF
  221) NWZ-E360 series      202) Android (MIPS)   231) 770
  222) NWZ-E450 series      203) Android (x86)    232) 770C
  223) NWZ-E460 series      209) Anbernic RG Nano 233) 800
+ 299) Anbernic RG35XX H (hosted application)
  224) NWZ-E470 series                            234) 960
  225) NWZ-E580 series      ==AgpTek==
  226) NWZ-A10 series       240) Rocker           ==AIGO==
@@ -3199,6 +3213,27 @@ fi
     t_cpu="arm"
     t_manufacturer="rk27xx"
     t_model="hm801"
+    ;;
+
+   299|rg35xxh)
+    application="yes"
+    target_id=126
+    modelname="rg35xxh"
+    target="RG35XXH"
+    memory=64
+    uname=`uname`
+    simcc "sdl-app"
+    tool="cp "
+    boottool="cp "
+    bmp2rb_mono="$rootdir/tools/bmp2rb -f 0"
+    bmp2rb_native="$rootdir/tools/bmp2rb -f 4"
+    output="rockbox"
+    bootoutput="rockbox"
+    appextra="recorder:gui"
+    plugins="yes"
+    t_cpu="hosted"
+    t_manufacturer="sdl"
+    t_model="rg35xxh"
     ;;
 
    200|sdlapp)
@@ -4794,7 +4829,7 @@ if [ "$ARG_ESPEAK" = "1" ]; then
     if [ "$apps" = "bootloader" ] ||
        [ "$app_type" = "checkwps" ] || [ "$app_type" = "database-sdl" ] ||
        [ "$app_type" = "warble" ]; then
-        echo "Integrated eSpeak requires a Rockbox application or simulator, not a bootloader or auxiliary tool."
+        echo "Integrated Mespeak requires a Rockbox application or simulator, not a bootloader or auxiliary tool."
         exit 1
     fi
     case "$app_type:$modelname" in
@@ -4803,14 +4838,14 @@ if [ "$ARG_ESPEAK" = "1" ]; then
         *)
             espeak_experimental=1
             cat >&2 <<EOF
-WARNING: Experimental Talkbox/eSpeak target: $modelname
+WARNING: Experimental Talkbox/Mespeak target: $modelname
 This target has not been validated. Compilation, speech, audio, buttons or touch may fail.
 Build and test at your own risk. Software-validation reference players only:
 Sansa Clip+, Sansa Clip Zip and HiBy R1. This is not physical-hardware certification.
 Please report working targets and failures in an issue, or contribute a pull request:
 https://github.com/Pates2004/rockbox-accessible/issues
 https://github.com/Pates2004/rockbox-accessible/pulls
-OSTRZEŻENIE: Eksperymentalny cel Talkbox/eSpeak: $modelname
+OSTRZEŻENIE: Eksperymentalny cel Talkbox/Mespeak: $modelname
 Ten cel nie został zweryfikowany. Kompilacja, mowa, dźwięk, przyciski lub dotyk mogą nie działać.
 Kompilujesz i testujesz na własną odpowiedzialność. Dotychczasowe wzorce testów oprogramowania:
 Sansa Clip+, Sansa Clip Zip i HiBy R1. Nie oznacza to potwierdzenia działania fizycznego sprzętu.

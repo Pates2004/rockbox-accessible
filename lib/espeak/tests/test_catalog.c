@@ -13,7 +13,7 @@ static void require(int condition, const char *message)
 {
     if (!condition)
     {
-        fprintf(stderr, "FAIL r34 catalog: %s\n", message);
+        fprintf(stderr, "FAIL Mespeak catalog: %s\n", message);
         exit(1);
     }
 }
@@ -38,7 +38,7 @@ static void speak(void)
 int main(int count, char **arguments)
 {
     require(count == 2, "data parent argument");
-    require(strstr(espeak_Info(NULL), "1.44.05-r34") != NULL, "r34 version");
+    require(strstr(espeak_Info(NULL), "1.44.05-r40") != NULL, "supplied Mespeak core version");
 #ifdef RB_ESPEAK_NATIVE_TEST_STATS
     size_t retained_heap = 0;
 #endif

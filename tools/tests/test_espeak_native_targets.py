@@ -110,7 +110,7 @@ class EspeakAdmissionTests(unittest.TestCase):
 
     def assert_rejected(self, result):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn("Integrated eSpeak requires a Rockbox application or simulator", result.stdout)
+        self.assertIn("Integrated Mespeak requires a Rockbox application or simulator", result.stdout)
         self.assertNotIn("#define HAVE_ESPEAK", result.stdout)
         self.assertNotIn("#define TARGET_EXTRA_THREADS", result.stdout)
 
@@ -125,8 +125,8 @@ class EspeakAdmissionTests(unittest.TestCase):
     def assert_experimental(self, result, model):
         self.assert_allowed(result)
         self.assertIn("EXPERIMENTAL=1", result.stdout)
-        for message in (f"Experimental Talkbox/eSpeak target: {model}",
-                        f"Eksperymentalny cel Talkbox/eSpeak: {model}",
+        for message in (f"Experimental Talkbox/Mespeak target: {model}",
+                        f"Eksperymentalny cel Talkbox/Mespeak: {model}",
                         "has not been validated", "at your own risk",
                         "na własną odpowiedzialność", "Sansa Clip+", "Sansa Clip Zip",
                         "HiBy R1", "not physical-hardware certification",
@@ -313,7 +313,7 @@ class EspeakConfigureTests(unittest.TestCase):
     def rejected(self, target, build_type="N"):
         directory, result = self.configure(target, build_type)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn("Integrated eSpeak requires a Rockbox application or simulator", result.stdout)
+        self.assertIn("Integrated Mespeak requires a Rockbox application or simulator", result.stdout)
         for filename in ("autoconf.h", "autoconf.h.new", "Makefile"):
             self.assertFalse((directory / filename).exists(), filename)
 
@@ -386,7 +386,7 @@ class EspeakConfigureTests(unittest.TestCase):
             with self.subTest(target=target):
                 directory, result = self.configure(target, allow_experimental=True)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                self.assertIn(f"Experimental Talkbox/eSpeak target: {target}", result.stderr)
+                self.assertIn(f"Experimental Talkbox/Mespeak target: {target}", result.stderr)
                 self.assertIn("#define HAVE_ESPEAK 1", (directory / "autoconf.h").read_text())
                 makefile = (directory / "Makefile").read_text()
                 self.assertRegex(makefile, r"(?m)^export ESPEAK_EXPERIMENTAL=1$")
@@ -473,7 +473,7 @@ class ExperimentalMakeTests(unittest.TestCase):
                 self.assertIn("native/native_runtime.o", result.stdout)
                 self.assertIn("native/native_text.o", result.stdout)
                 self.assertNotIn("-lstdc++", result.stdout)
-                self.assertIn("Experimental Talkbox/eSpeak target community-test", result.stderr)
+                self.assertIn("Experimental Talkbox/Mespeak target community-test", result.stderr)
                 self.assertIn("https://github.com/Pates2004/rockbox-accessible/issues", result.stderr)
 
     def test_sdl_keeps_hosted_runtime_and_experimental_warning(self):
@@ -482,14 +482,14 @@ class ExperimentalMakeTests(unittest.TestCase):
         self.assertIn("GLOBAL=-lstdc++ -lm", result.stdout)
         self.assertNotIn("-DRB_ESPEAK_NATIVE=1", result.stdout)
         self.assertNotIn("native/native_runtime.o", result.stdout)
-        self.assertIn("Experimental Talkbox/eSpeak target", result.stderr)
+        self.assertIn("Experimental Talkbox/Mespeak target", result.stderr)
 
     def test_reference_build_does_not_emit_unvalidated_target_warning(self):
         for app_type in ("", "hibyos", "sdl-sim"):
             with self.subTest(app_type=app_type):
                 result = self.make_policy(app_type, experimental=False)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                self.assertNotIn("Experimental Talkbox/eSpeak target", result.stderr)
+                self.assertNotIn("Experimental Talkbox/Mespeak target", result.stderr)
 
 
 class NativeDocumentationTests(unittest.TestCase):

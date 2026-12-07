@@ -1,3 +1,4 @@
+/* Updated to the supplied Mespeak delivery, 2026-12-07. */
 #ifndef SPEAK_LIB_H
 #define SPEAK_LIB_H
 /***************************************************************************
@@ -376,6 +377,8 @@ typedef enum {
   espeakEMPHASIS,   /* internal use */
   espeakLINELENGTH, /* internal use */
   espeakVOICETYPE,  // internal, 1=mbrola
+  espeakPHRASEPAUSE,   /* additional clause pause in milliseconds */
+  espeakSENTENCEPAUSE, /* additional sentence pause in milliseconds */
   N_SPEECH_PARAM    /* last enum */
 } espeak_PARAMETER;
 

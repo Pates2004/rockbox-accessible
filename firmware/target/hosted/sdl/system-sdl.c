@@ -37,6 +37,9 @@
 #include "window-sdl.h"
 #endif
 #include "button-sdl.h"
+#ifdef RG35XXH
+#include "button-target.h"
+#endif
 #include "lcd-bitmap.h"
 #ifdef HAVE_REMOTE_LCD
 #include "lcd-remote-bitmap.h"
@@ -68,7 +71,11 @@
 SDL_Surface *gui_surface;
 #endif
 
+#ifdef RG35XXH
+bool            background = false;         /* native 640x480 display */
+#else
 bool            background = true;          /* use backgrounds by default */
+#endif
 #ifdef HAVE_REMOTE_LCD
 bool            showremote = true;          /* include remote by default */
 #endif
@@ -220,6 +227,9 @@ void sim_do_exit()
     SDL_DestroyMutex(window_mutex);
 #endif
 
+#ifdef RG35XXH
+    rg35xxh_controller_close();
+#endif
     SDL_Quit();
     exit(EXIT_SUCCESS);
 }

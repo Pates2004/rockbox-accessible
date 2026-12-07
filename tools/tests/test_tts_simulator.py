@@ -159,6 +159,13 @@ class WindowsBackend:
             "Escape": (0x1B, 0x01, False),
             "Return": (0x0D, 0x1C, False),
             "c": (0x43, 0x2E, False),  # Owned-HWND simulator USB toggle only.
+            "f": (0x46, 0x21, False),  # RG35XX H Select.
+            "g": (0x47, 0x22, False),  # RG35XX H Start.
+            "BackSpace": (0x08, 0x0E, False),
+            "j": (0x4A, 0x24, False),
+            "i": (0x49, 0x17, False),
+            "q": (0x51, 0x10, False),
+            "e": (0x45, 0x12, False),
         }[key]
         flags = 1 | (scan_code << 16) | (int(extended) << 24)
         if not pressed:
@@ -214,16 +221,19 @@ def send_key(pid, window, key, pressed, environment):
             check=True, env=environment)
 
 
-def shutdown(process, window, environment, hold=3, timeout=20):
-    """Hold Escape on the owned window and require a clean exit without terminate/kill."""
+def shutdown(process, window, environment, hold=3, timeout=20, keys=("Escape",)):
+    """Hold the target's shutdown keys on its owned HWND; require a clean exit."""
     if process.poll() is None:
-        send_key(process.pid, window, "Escape", True, environment)
+        for key in keys:
+            send_key(process.pid, window, key, True, environment)
         try:
             time.sleep(hold)
         finally:
             if process.poll() is None:
                 try:
-                    send_key(process.pid, window, "Escape", False, environment)
+                    for key in reversed(keys):
+                        if process.poll() is None:
+                            send_key(process.pid, window, key, False, environment)
                 except (RuntimeError, OSError, subprocess.CalledProcessError):
                     process.wait(timeout=timeout)
     process.wait(timeout=timeout)

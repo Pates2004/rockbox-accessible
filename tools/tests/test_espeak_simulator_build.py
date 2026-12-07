@@ -77,6 +77,7 @@ class SimulatorBuildTests(unittest.TestCase):
         command = ['builder', '--platform', 'linux', '--target', 'sansaclipzip',
                    '--espeak-source', str(source), *arguments]
         with mock.patch.object(sys, 'argv', command), \
+                mock.patch.object(builder, 'validate_supplied_data', return_value={'engine_revision': builder.ENGINE_REVISION}), \
                 mock.patch.object(builder.subprocess, 'check_output', return_value=builder.ENGINE_REVISION):
             builder.main()
 
