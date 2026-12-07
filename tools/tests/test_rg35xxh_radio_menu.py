@@ -26,6 +26,7 @@ CASES=(
     'knulli_zero_exit_is_not_connection','connman_ready_exact_polish_ssid',
     'connman_wrong_ssid_is_not_connection','connman_idle_is_not_connection',
     'nmcli_exact_ssid_with_colon','nmcli_inactive_is_not_connection',
+    'shutdown_reaps_command_before_system_event',
 )
 
 @unittest.skipUnless(os.name=='posix' and shutil.which('gcc'),'Requires isolated POSIX C compiler fixture')
@@ -53,11 +54,17 @@ class RadioMenuTests(unittest.TestCase):
 #define ACTION_STD_CANCEL 2
 #define ACTION_STD_MENU 3
 #define SYS_USB_CONNECTED 4
+#define SYS_POWEROFF 5
 static struct rg35xxh_command command;
 struct reply { const char *program, *argument, *output; int code; bool cancel; };
 static struct reply replies[4];
 static int expected_count, calls, failures, last_message=-1, messages, capabilities;
 static bool first_poll;
+static int input_action=ACTION_STD_CANCEL, power_events;
+static void default_event_handler(int action)
+{
+    if(action==SYS_POWEROFF){++power_events;if(command.active||!command.cancelled)++failures;}
+}
 static int kbd_input(char *buffer,int length,void *context)
 { (void)context; snprintf(buffer,length,"%s","Żółć: dom"); return 0; }
 static const char *str(int id) { (void)id; return "fixture label"; }
@@ -90,7 +97,7 @@ bool rg35xxh_command_poll(struct rg35xxh_command *item)
     item->active=false;return true;
 }
 void rg35xxh_command_cancel(struct rg35xxh_command *item) { item->cancelled=true; item->exit_code=143; }
-static int get_action(int context,int ticks) { (void)context; (void)ticks; return ACTION_STD_CANCEL; }
+static int get_action(int context,int ticks) { (void)context; (void)ticks; return input_action; }
 '''
         main=r'''
 int main(int argc,char **argv)
@@ -117,6 +124,9 @@ int main(int argc,char **argv)
     case 6:
         replies[0]=(struct reply){"bluetoothctl","show","",0,true};
         expected_count=1;expected=LANG_RG_CANCELLED;break;
+    case 19:
+        replies[0]=(struct reply){"bluetoothctl","show","",0,true};
+        input_action=SYS_POWEROFF;expected_count=1;expected=LANG_RG_CANCELLED;break;
     case 7: case 10:
         capabilities=number==10?6:0;
         replies[0]=(struct reply){"connmanctl","technologies",wifi_off,0,false};
@@ -146,13 +156,14 @@ int main(int argc,char **argv)
         expected_count=2;expected=number==14||number==17?LANG_RG_DONE:LANG_RG_FAILED;break;
     default:return 3;
     }
-    if(number>=13)wifi_connect(NULL);
+    if(number==19)power_message(bluetooth_state());
+    else if(number>=13)wifi_connect(NULL);
     else if(number==4||number==5)bluetooth_power(number==4);
     else if(number==11)wifi_power(true);
     else if(number>=7&&number<=10)power_message(wifi_state());
     else power_message(bluetooth_state());
     printf("case=%d messages=%d result=%d expected=%d calls=%d expected_calls=%d failures=%d\n",number,messages,last_message,expected,calls,expected_count,failures);
-    return messages==1&&last_message==expected&&calls==expected_count&&!failures?0:1;
+    return messages==1&&last_message==expected&&calls==expected_count&&!failures&&power_events==(number==19)?0:1;
 }
 '''
         generated=cls.area/'actual-menu.c'

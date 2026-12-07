@@ -13,6 +13,7 @@
 #include "keyboard.h"
 #include "lang.h"
 #include "menu.h"
+#include "misc.h"
 #include "rg35xxh.h"
 #include "settings.h"
 #include "splash.h"
@@ -20,6 +21,7 @@
 #include "tree.h"
 #ifdef HAVE_ESPEAK
 #include "tts.h"
+#include "voice_thread.h"
 #endif
 #include "yesno.h"
 
@@ -44,11 +46,16 @@ static void result_message(int id)
     /* A following list redraw must not cut off the result announcement.
      * Keep dismissal responsive even at a slow synthesis rate. */
     long deadline = current_tick + 10 * HZ;
-    while (tts_output_uses_synthesis() && tts_is_busy() && TIME_BEFORE(current_tick, deadline))
+    while (tts_output_uses_synthesis() && TIME_BEFORE(current_tick, deadline))
     {
+        struct voice_pcm_progress progress;
+        voice_pcm_get_progress(&progress);
+        if (!tts_is_busy() && progress.elapsed_us >= progress.end_us)
+            break;
         int action = get_action(CONTEXT_STD, HZ / 10);
         if (action == ACTION_STD_CANCEL || action == ACTION_STD_MENU || action == SYS_USB_CONNECTED)
             break;
+        default_event_handler(action);
     }
 #endif
 }
@@ -71,12 +78,21 @@ static bool run_mode(const char *const *argv, unsigned timeout, bool announce, b
     }
     talk_id(LANG_WAIT, false);
     splashf_silent(0, "%s", str(LANG_WAIT));
+    int deferred_system_event = 0;
     while (!rg35xxh_command_poll(&command))
     {
         int action = get_action(CONTEXT_STD, HZ / 10);
         if (action == ACTION_STD_CANCEL || action == ACTION_STD_MENU || action == SYS_USB_CONNECTED)
             rg35xxh_command_cancel(&command);
+        else if (action == SYS_POWEROFF)
+        {
+            /* Reap the short-lived command before shutting down the app. */
+            deferred_system_event = action;
+            rg35xxh_command_cancel(&command);
+        }
+        else default_event_handler(action);
     }
+    if (deferred_system_event) default_event_handler(deferred_system_event);
     bool ok = !command.cancelled && !command.overflow && !command.io_error && command.reaped && command.exit_code == 0;
     if (!ok && (report_error || command.cancelled || command.overflow || command.io_error))
         result_message(command.timed_out ? LANG_RG_TIMEOUT : command.overflow || command.io_error ? LANG_RG_FAILED : command.cancelled ? LANG_RG_CANCELLED : LANG_RG_FAILED);

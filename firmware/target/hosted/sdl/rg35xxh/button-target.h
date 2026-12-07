@@ -30,6 +30,7 @@
  * application accessibility gesture; do not intercept system power-off. */
 #define BUTTON_POWER BUTTON_SELECT
 #define POWEROFF_BUTTON (BUTTON_START | BUTTON_R2)
+#define POWEROFF_BUTTON_MATCH(button) (((button) & BUTTON_MAIN) == POWEROFF_BUTTON)
 #define POWEROFF_COUNT 10
 int key_to_button(int key);
 union SDL_Event;

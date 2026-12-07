@@ -64,6 +64,9 @@ static bool (*remote_keypress_filter_fn)(int, int);
 #endif /* HAVE_BACKLIGHT */
 
 #ifdef HAVE_SW_POWEROFF
+#ifndef POWEROFF_BUTTON_MATCH
+#define POWEROFF_BUTTON_MATCH(button) ((button) & POWEROFF_BUTTON)
+#endif
 static bool enable_sw_poweroff = true;
 #endif
 
@@ -300,7 +303,7 @@ static void button_tick(void)
                            key */
 
                         if (enable_sw_poweroff &&
-                            (btn & POWEROFF_BUTTON
+                            (POWEROFF_BUTTON_MATCH(btn)
 #ifdef RC_POWEROFF_BUTTON
                                     || btn == RC_POWEROFF_BUTTON
 #endif
