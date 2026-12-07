@@ -17,7 +17,7 @@ niezależnie od echa, także przy wyborze Brak.
 
 Oznajmianie wielkich liter: Brak (domyślnie, zachowuje wcześniejszą mowę),
 Powiedz wielka albo Zmień wysokość głosu. Zmiana wysokości jest względna wobec
-bieżącego ustawienia eSpeaka: od -80% do +100%, początkowo +20%. Dotyczy tylko
+bieżącego ustawienia Mespeaka: od -80% do +100%, początkowo +20%. Dotyczy tylko
 kolejkowanej wypowiedzi tego znaku i jest ograniczana do zakresu silnika. Nie
 zmienia zapisanej wysokości ani kolejnych zwykłych wypowiedzi.
 

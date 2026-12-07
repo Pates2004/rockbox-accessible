@@ -55,7 +55,7 @@ i zużycie baterii wymagają jeszcze próby na fizycznym R1.
 Otwórz **Ustawienia → Ustawienia ogólne → Dostępność → Ustawienia Talkbox → Ustawienia ekranu → Zgłaszanie stanu ekranu**.
 Ustawienia ekranu grupują kurtynę i komunikaty, bez jasności ani sprzętowych
 ustawień blokady. Pierwszą pozycją Dostępności są Ustawienia Talkbox; ich
-podmenu Ustawienia eSpeak zawiera wyłącznie parametry syntezy. Ustawienia
+podmenu Ustawienia Mespeak zawiera wyłącznie parametry syntezy. Ustawienia
 ekranu znajdują się obok niego, wewnątrz Ustawień Talkbox.
 
 Podmenu jest dostępne w kompilacjach ze zintegrowanym eSpeakiem i programową

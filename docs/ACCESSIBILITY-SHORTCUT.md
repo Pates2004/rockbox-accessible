@@ -17,9 +17,9 @@ New R1 profiles assign triple Power to the grouped shortcut in both interface
 and playback profiles. Existing saved assignments are preserved. R1's supplied
 ADC keyboard cannot reliably report both volume keys held together.
 
-In Settings → General Settings → Accessibility → Talkbox settings, eSpeak settings
+In Settings → General Settings → Accessibility → Talkbox settings, Mespeak settings
 contains engine parameters only. The text reader and other Talkbox controls sit
-alongside eSpeak settings within Talkbox settings.
+alongside Mespeak settings within Talkbox settings.
 Accessibility shortcut contains Use accessibility shortcut and Select
 accessibility services. The shortcut is initially enabled and includes Talkbox
 and touch exploration. Interface voice files and, where supported, Screen curtain

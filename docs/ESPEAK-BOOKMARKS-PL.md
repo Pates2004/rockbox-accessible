@@ -18,7 +18,7 @@ Menu „Opcje tekstu” zawiera:
 - Zakładki → Utwórz zakładkę / Pokaż zakładki.
 - Właściwości: nazwa, ścieżka, wielkość, pozycja i zakres nawigacji.
 - Przejdź na początek / Przejdź na koniec.
-- Ustawienia czytania tekstu i Ustawienia eSpeak.
+- Ustawienia czytania tekstu i Ustawienia Mespeak.
 
 Otwarcie menu zatrzymuje mowę książki na słowie słyszalnym przy otwieraniu,
 nie na końcu tekstu już przekazanego do syntezy. Po zamknięciu menu czytnik

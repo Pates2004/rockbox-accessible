@@ -72,7 +72,7 @@ Triple Power on a fresh R1 activates the selected accessibility services.
 The optional [Polish CFG](RELEASE-PROFILES.md) enables Polish speech and touch
 exploration. The voice language is Follow system language.
 General Settings → Accessibility → Talkbox settings contains reader controls;
-its eSpeak settings child contains synthesis parameters only. The voice follows
+its Mespeak settings child contains synthesis parameters only. The voice follows
 Rockbox's UI language, including runtime changes, and falls back to English
 when no matching voice exists. An explicit language overrides this behavior;
 the variant remains independent. New strings are available in Polish and English.

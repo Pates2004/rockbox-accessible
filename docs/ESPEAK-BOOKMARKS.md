@@ -11,7 +11,7 @@ not open the text menu.
 Volume buttons retain the reader's previous unit-changing behavior.
 
 Text options contains Resume reading, Bookmarks (Create/List), Properties,
-Go to beginning/end, Text reading settings and eSpeak settings. Properties
+Go to beginning/end, Text reading settings and Mespeak settings. Properties
 speaks filename, path, byte size, byte/percentage position and navigation unit.
 
 Opening the menu pauses at the audible word, not the end of queued text.

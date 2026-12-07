@@ -75,7 +75,7 @@ ani potwierdzonej współpracy z rzeczywistym czytnikiem ekranu.
 
 Otwórz Ustawienia → Ustawienia ogólne → Dostępność → Ustawienia Talkbox.
 Tutaj włączysz czytnik, ustawisz przyciszanie audio i czytanie tekstu. Podmenu
-Ustawienia eSpeak zawiera język, wariant, tempo i jego skalę, wysokość,
+Ustawienia Mespeak zawiera język, wariant, tempo i jego skalę, wysokość,
 głośność, modulację, odstęp między słowami i interpunkcję.
 Zmiany zapisuje mechanizm ustawień Rockboksa. Domyślny język głosu „Zgodny z systemem”
 śledzi język interfejsu z angielskim jako językiem zapasowym. Głos można też

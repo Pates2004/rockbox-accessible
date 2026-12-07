@@ -5,7 +5,7 @@ System lists Touchscreen settings, Physical button settings and Interface sounds
 order. Touchscreen settings moves from Display for builds with touch and eSpeak;
 builds without eSpeak retain its original Display location. Talkbox remains the
 first Accessibility entry; touch browsing and gesture assignments are inside
-Talkbox settings → Touch exploration settings. Its eSpeak settings child
+Talkbox settings → Touch exploration settings. Its Mespeak settings child
 contains only synthesis parameters; the physical button editor stays in System.
 This editor uses the five real buttons: Power, Play, Next, Volume + and Volume -.
 No nonexistent Previous button is exposed.

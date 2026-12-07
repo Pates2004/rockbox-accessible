@@ -49,7 +49,7 @@ pocket behavior, physical timing and battery impact still require an R1 test.
 Open **Settings → General Settings → Accessibility → Talkbox settings → Screen settings → Screen state announcements**.
 Screen settings groups curtain and state announcements, not brightness or
 hardware lock controls. Talkbox settings is the first Accessibility entry;
-eSpeak settings is its synthesis-only child. Screen settings stays beside it
+Mespeak settings is its synthesis-only child. Screen settings stays beside it
 inside Talkbox settings.
 
 This submenu is available on builds with integrated eSpeak and software keylock

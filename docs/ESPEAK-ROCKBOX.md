@@ -1,7 +1,9 @@
-# Talkbox and eSpeak settings
+# Talkbox and Mespeak settings
+
+Current source builds call the synthesis submenu **Mespeak settings**. Older published packages use **eSpeak settings**; the technical setting keys are unchanged.
 
 Open **Settings → General Settings → Accessibility → Talkbox settings**.
-Talkbox is the screen reader. Its **eSpeak settings** child contains only the
+Talkbox is the screen reader. Its **Mespeak settings** child contains only the
 synthesis engine's parameters, in this order:
 
 1. Speech language
@@ -25,7 +27,7 @@ replace its attribution or change its API.
 
 The Talkbox group contains these rows, in order:
 
-1. eSpeak settings
+1. Mespeak settings
 2. Speech synthesis — enables or disables Talkbox
 3. Audio ducking
 4. Audio level during speech

@@ -175,7 +175,7 @@ This build does not add a recorder to hardware with no supported recording
 path. Installation still needs a compatible loader and stock restoration plan;
 no loader/UPT flashing is performed by our build tools.
 
-Accessibility begins with Talkbox settings, whose eSpeak settings child contains
+Accessibility begins with Talkbox settings, whose Mespeak settings child contains
 only engine parameters. Reader, touch, typing and display controls are alongside
 it under Talkbox. Physical button settings remain in System. Voice language “Follow system language” follows Rockbox's
 interface language, retaining the English fallback for unavailable voices.

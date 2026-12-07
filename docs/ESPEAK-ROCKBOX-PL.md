@@ -1,7 +1,9 @@
 # Ustawienia Talkbox i eSpeak
 
+W obecnych źródłach podmenu syntezy nazywa się **Ustawienia Mespeak**. Starsze opublikowane paczki używają nazwy **Ustawienia eSpeak**; techniczne klucze ustawień pozostają zgodne.
+
 Otwórz **Ustawienia → Ustawienia ogólne → Dostępność → Ustawienia Talkbox**.
-Talkbox jest czytnikiem ekranu. Jego podmenu **Ustawienia eSpeak** zawiera
+Talkbox jest czytnikiem ekranu. Jego podmenu **Ustawienia Mespeak** zawiera
 wyłącznie parametry silnika syntezy, w tej kolejności:
 
 1. Język syntezy mowy
@@ -25,7 +27,7 @@ zastępuje informacji o jego autorstwie ani nie zmienia jego API.
 
 Grupa Talkbox zawiera kolejno:
 
-1. Ustawienia eSpeak
+1. Ustawienia Mespeak
 2. Synteza mowy — włącza lub wyłącza Talkbox
 3. Przyciszanie audio
 4. Poziom audio podczas mowy

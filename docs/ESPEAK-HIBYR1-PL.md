@@ -182,7 +182,7 @@ Nie dodajemy rejestratora do sprzętu bez obsługiwanej ścieżki nagrywania.
 Instalacja wymaga zgodnego loadera i planu powrotu do oryginalnego systemu;
 nasze narzędzia budowania nie flashują loadera ani aktualizacji UPT.
 
-Menu Dostępność zaczyna się od Ustawień Talkbox. Podmenu Ustawienia eSpeak zawiera
+Menu Dostępność zaczyna się od Ustawień Talkbox. Podmenu Ustawienia Mespeak zawiera
 wyłącznie parametry silnika; czytanie tekstu, przeglądanie dotykowe, pisanie
 i ekran są obok niego w Ustawieniach Talkbox. Przyciski fizyczne pozostają
 w Systemie. Język głosu „Zgodny

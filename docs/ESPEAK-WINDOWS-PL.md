@@ -74,7 +74,7 @@ dotykowe. Na czystym R1 trzy razy Power aktywuje wybrane usługi dostępności.
 Opcjonalny [polski CFG](RELEASE-PROFILES-PL.md) włącza polską mowę i przeglądanie
 dotykowe. Język głosu pozostaje „Zgodny z systemem”. Po włączeniu otwórz:
 Ustawienia → Ustawienia ogólne → Dostępność → Ustawienia Talkbox.
-Podmenu Ustawienia eSpeak zawiera parametry syntezy; czytanie tekstu i pozostałe
+Podmenu Ustawienia Mespeak zawiera parametry syntezy; czytanie tekstu i pozostałe
 funkcje czytnika są obok niego. „Zgodny z systemem” śledzi język Rockboksa, również po jego zmianie; brak pasującego
 głosu oznacza angielski. Możesz zamiast tego wybrać konkretny język głosu.
 Wariant pozostaje niezależny. Ustawienia zapisują się między uruchomieniami.

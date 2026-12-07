@@ -20,8 +20,8 @@ Sterownik klawiatury ADC R1 nie pozwala polegać na jednoczesnym przytrzymaniu
 obu przycisków głośności.
 
 W Ustawienia → Ustawienia ogólne → Dostępność → Ustawienia Talkbox znajdują się
-Ustawienia eSpeak, zawierające wyłącznie parametry silnika syntezy. Czytnik tekstu
-i pozostałe funkcje Talkboxa są obok Ustawień eSpeak, w Ustawieniach Talkbox.
+Ustawienia Mespeak, zawierające wyłącznie parametry silnika syntezy. Czytnik tekstu
+i pozostałe funkcje Talkboxa są obok Ustawień Mespeak, w Ustawieniach Talkbox.
 Skrót dostępności zawiera przełącznik jego używania oraz Wybierz usługi
 dostępności. Domyślnie skrót jest włączony i obejmuje Talkbox oraz przeglądanie
 dotykowe. Możesz dołączyć pliki głosowe interfejsu i, gdzie jest obsługiwana,

@@ -6,7 +6,7 @@ fizycznych i Dźwięki interfejsu. Wersje z dotykiem i eSpeakiem przenoszą
 ustawienia ekranu dotykowego z Wyświetlacza; wersje bez eSpeaka zachowują jego
 dotychczasowe położenie. Pierwszą pozycją Dostępności są nadal ustawienia
 Talkbox; przeglądanie dotykowe i przypisania gestów są w Ustawienia Talkbox →
-Ustawienia przeglądania dotykowego. Podmenu Ustawienia eSpeak zawiera tylko
+Ustawienia przeglądania dotykowego. Podmenu Ustawienia Mespeak zawiera tylko
 parametry syntezy; edytor przycisków fizycznych pozostaje w Systemie.
 Edytor obejmuje pięć rzeczywistych przycisków: Zasilanie, Play, Następny,
 Głośność + i Głośność -. Nie pokazuje nieistniejącego przycisku Poprzedni.
