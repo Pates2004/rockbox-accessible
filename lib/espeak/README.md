@@ -2,6 +2,17 @@
 
 ## Current supplied delivery: Mespeak r49, 2026-12-07
 
+Dictionary update, 2026-12-10: the owner's new Polish `pl_rules` and `pl_dict`
+are used by all future target builds. The core delivery remains r49. The
+manifests and `DATA-PROVENANCE.json` record the exact input and previous hashes;
+rebuilding the dictionary reproduces the supplied bytes. Existing releases
+are unchanged.
+
+Aktualizacja słownika z 2026-12-10: nowe polskie `pl_rules` i `pl_dict` od autora
+są wspólne dla przyszłych kompilacji wszystkich urządzeń. Rdzeń pozostaje r49;
+manifesty i historia pochodzenia wskazują dokładne pliki. Odtworzenie słownika
+z reguł daje identyczne bajty. Dotychczasowe wydania pozostają bez zmian.
+
 The current shared engine is **Mespeak**, supplied by the owner as a complete
 replacement. It is used by every integrated Talkbox target, including Sansa,
 HiBy R1 and the experimental RG35XX H application. Existing published Sansa/R1

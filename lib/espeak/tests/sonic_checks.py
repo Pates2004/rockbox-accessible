@@ -145,6 +145,11 @@ def ordinary_pcm_reference(data_parent):
         "361835bde5ef3e6f9747bee6bfc3ede181ca9d27c2a0c94a74d206823980e7be": (
             14684080, "0302116b4301197aa3ed6e9908f8590c1db8be14750afc599db8fbb4531c3486",
             "b31a4becb2aa772a191e5761d178903a7ab9dfc3224f28924a4fddb04f99f40f"),
+        # 2026-12-10 Polish Paulin-prefix update; ordinary corpus unchanged.
+        # Reviewed against the preceding reference with repeatable synthesis.
+        "edfd784c98d6e9b22b3d658370c2639d3886f9de376f8427109e0e1c57a08ea0": (
+            14684080, "0302116b4301197aa3ed6e9908f8590c1db8be14750afc599db8fbb4531c3486",
+            "b31a4becb2aa772a191e5761d178903a7ab9dfc3224f28924a4fddb04f99f40f"),
     }
     if identity not in references:
         raise SystemExit("No reviewed ordinary PCM reference for data manifest: " + identity)

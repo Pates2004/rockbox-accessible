@@ -3,7 +3,7 @@
 // Spelling to phoneme words and exceptions for Polish
 
 .L01	ka ki ce kę ką ko kach kom
-.L02	a y i ie ę ą o owi em owie ów om ami ach ka ki ce kę ką ko ek kom kami kach	// Paulin, Paulina, Paulinka
+//.L02	a i ę ą o
 
 //.L03	a em ie owi o
 
@@ -567,9 +567,8 @@
 		u		u
 		u(_A		u_
 	a)	u		w
-	// Keep separate a and u in Paulin, Paulina, Paulinka and their inflections.
-	_pa)	u	(lin_	u
-	_pa)	u	(linL02_	u
+	// Keep separate a and u in words starting with Paulin.
+	_pa)	u	(lin	u
 	e)	u		w
 	na)	u	(k	u
 	na)	u	(cz	u

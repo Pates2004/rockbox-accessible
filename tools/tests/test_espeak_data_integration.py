@@ -1,6 +1,7 @@
 """Reject stale supplied data even when the eSpeak Git commit is unchanged."""
 
 from pathlib import Path
+import json
 import sys
 import unittest
 from unittest import mock
@@ -35,7 +36,16 @@ class SuppliedDataTests(unittest.TestCase):
         self.assertEqual(len(provenance["runtime_data"]), 283)
         self.assertEqual(len(provenance["dictsource"]), 88)
         self.assertEqual(provenance["runtime_data"]["pl_dict"],
-                         "c37227a5ed7fc8d4884481386141c7cd7a7a7ad0eac3f72d37d5865e5f8708cb")
+                         "159db49327c1e511ad4f9eb0742623e32bfcbfca0efd1ab554134158a9775307")
+        self.assertEqual(provenance["dictsource"]["pl_rules"],
+                         "4bf68f50645d69d718c9418b063439f916c49afa0d1b6ee4f7edc14264f09669")
+        # Validation returns the runtime manifest, while delivery history lives
+        # in the separately hash-bound source sidecar.
+        sidecar = json.loads((ROOT / "lib/espeak/DATA-PROVENANCE.json").read_text(encoding="utf-8"))
+        update = sidecar["dictionary_updates"][-1]
+        self.assertEqual(update["date"], "2026-12-10")
+        self.assertEqual({entry["path"] for entry in update["changes"]},
+                         {"dictsource/pl_rules", "espeak-data/pl_dict"})
         self.assertEqual(provenance["dictsource"]["pl_list"],
                          "2ee9f7354605198ac9ac977fc52f7d4ba1e951880ef99510d6da29500621717a")
         self.assertEqual(provenance['engine_name'], 'Mespeak')

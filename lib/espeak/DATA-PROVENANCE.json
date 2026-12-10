@@ -6,9 +6,9 @@
   "engine_version": "1.44.05-r40 Windows x64",
   "source_repository": "https://github.com/Pates2004/espeak-1.44.05-x64",
   "supplied_working_tree": "lib/espeak/supplied",
-  "data_manifest_sha256": "361835bde5ef3e6f9747bee6bfc3ede181ca9d27c2a0c94a74d206823980e7be",
+  "data_manifest_sha256": "edfd784c98d6e9b22b3d658370c2639d3886f9de376f8427109e0e1c57a08ea0",
   "upstream_manifest_sha256": "e83411bcb2e2fb5ee4c5cd62f5a4fe0d8120ab634cbb79eddaa398018bb74201",
-  "supplied_manifest_sha256": "4f94940855e2932ee4514c6bc5ef40c412e0a6c06cb7ad69e4a6fb37b268efaf",
+  "supplied_manifest_sha256": "425b03abf9f715d12383d9ed9ae6a271b9942aafada3b8434190c2f77f622ab5",
   "runtime_file_count": 283,
   "dictionary_source_file_count": 88,
   "previous_delivery": {
@@ -46,5 +46,27 @@
     "src/speak_lib.h",
     "src/synthesize.h"
   ],
-  "integration_policy": "Use this exact Mespeak core/data delivery for all targets. Retain Rockbox portability and bounded-runtime patches. Raw supplied core, runtime and dictionary sources are tracked for reproducible public builds; Windows SAPI application code is not part of the firmware. The original source checkout is not modified."
+  "integration_policy": "Use this exact Mespeak core/data delivery for all targets. Retain Rockbox portability and bounded-runtime patches. Raw supplied core, runtime and dictionary sources are tracked for reproducible public builds; Windows SAPI application code is not part of the firmware. The original source checkout is not modified.",
+  "dictionary_updates": [
+    {
+      "date": "2026-12-10",
+      "delivery_label": "README remains r49; dictionary-only working-tree update",
+      "previous_data_manifest_sha256": "361835bde5ef3e6f9747bee6bfc3ede181ca9d27c2a0c94a74d206823980e7be",
+      "previous_supplied_manifest_sha256": "4f94940855e2932ee4514c6bc5ef40c412e0a6c06cb7ad69e4a6fb37b268efaf",
+      "changes": [
+        {
+          "path": "dictsource/pl_rules",
+          "previous_sha256": "e838c4dd460f37da0203a4cc20ad03dedc0ece080de02dd9a3141ddf1d78297b",
+          "sha256": "4bf68f50645d69d718c9418b063439f916c49afa0d1b6ee4f7edc14264f09669",
+          "bytes": 13555
+        },
+        {
+          "path": "espeak-data/pl_dict",
+          "previous_sha256": "c37227a5ed7fc8d4884481386141c7cd7a7a7ad0eac3f72d37d5865e5f8708cb",
+          "sha256": "159db49327c1e511ad4f9eb0742623e32bfcbfca0efd1ab554134158a9775307",
+          "bytes": 38892
+        }
+      ]
+    }
+  ]
 }
