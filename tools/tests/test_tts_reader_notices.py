@@ -1289,7 +1289,9 @@ int main(int argc, char **argv)
 
 
 def harness_source(inputs):
-    source = {name: data.decode("utf-8") for name, data in inputs.items()}
+    # C extraction is newline-independent; the guard still hashes raw inputs.
+    source = {name: data.decode("utf-8").replace("\r\n", "\n")
+              for name, data in inputs.items()}
     prefix = replace_fixture(READER_PREFIX,
         "#define DEBUGF(...) do { if (0) printf(__VA_ARGS__); } while (0)",
         "static void fixture_debug(const char *format, ...);\n"
@@ -1422,11 +1424,16 @@ def run_logged(command, log, timeout, environment):
 class ReaderNoticeHarnessTests(unittest.TestCase):
     def test_reader_notice_fixture_uses_actual_empty_feedback_policy(self):
         inputs = read_sources()
-        generated = harness_source(inputs)
-        self.assertIn("static enum accessibility_empty_feedback empty_feedback_mode;", generated)
-        self.assertEqual(function(generated, "accessibility_empty_speech_enabled").strip(),
-                         extract_block(inputs["apps/accessibility.c"].decode("utf-8"),
-                                       "bool accessibility_empty_speech_enabled(").strip())
+        source = inputs["apps/accessibility.c"].replace(b"\r\n", b"\n")
+        expected = extract_block(source.decode("utf-8"),
+                                 "bool accessibility_empty_speech_enabled(").strip()
+        for newline in (b"\n", b"\r\n"):
+            with self.subTest(newline=newline):
+                inputs["apps/accessibility.c"] = source.replace(b"\n", newline)
+                generated = harness_source(inputs)
+                self.assertIn("static enum accessibility_empty_feedback empty_feedback_mode;", generated)
+                self.assertEqual(function(generated, "accessibility_empty_speech_enabled").strip(),
+                                 expected)
 
     def test_reader_notice_fixture_uses_actual_position_helper_with_default_off(self):
         inputs = read_sources()

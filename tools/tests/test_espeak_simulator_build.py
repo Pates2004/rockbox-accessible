@@ -68,16 +68,16 @@ class SimulatorBuildTests(unittest.TestCase):
         (self.build / 'simdisk/Recordings').mkdir()
         return builder.tree_inventory(self.build)
 
-    def invoke(self, *arguments):
+    def invoke(self, *arguments, target='sansaclipzip', provenance=None):
         source = self.root / 'engine'
         for name in ('phondata', 'pl_dict'):
             path = source / 'espeak-data' / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b'synthetic engine data')
-        command = ['builder', '--platform', 'linux', '--target', 'sansaclipzip',
+        command = ['builder', '--platform', 'linux', '--target', target,
                    '--espeak-source', str(source), *arguments]
         with mock.patch.object(sys, 'argv', command), \
-                mock.patch.object(builder, 'validate_supplied_data', return_value={'engine_revision': builder.ENGINE_REVISION}), \
+                mock.patch.object(builder, 'validate_supplied_data', return_value=provenance or {'engine_revision': builder.ENGINE_REVISION}), \
                 mock.patch.object(builder.subprocess, 'check_output', return_value=builder.ENGINE_REVISION):
             builder.main()
 
@@ -251,6 +251,17 @@ class SimulatorBuildTests(unittest.TestCase):
         self.assertEqual(run.call_count, 2)
         self.assertTrue(all(call.args[1] == self.build for call in run.call_args_list))
         self.assertEqual(marker.read_bytes(), b'existing installed release')
+
+    def test_rg_controls_version_survives_shared_r49_delivery_label(self):
+        provenance = {'engine_revision': builder.ENGINE_REVISION, 'delivery_version': 'r49'}
+        for extra, expected in (((), 'mespeak-r49-rg35xxh-alpha2-20261210'),
+                                (('--version', 'custom-controls'), 'custom-controls')):
+            with self.subTest(extra=extra), mock.patch.object(builder, 'run') as run:
+                self.invoke('--build-only', '--allow-experimental-espeak', *extra,
+                            target='rg35xxh', provenance=provenance)
+                self.assertEqual(run.call_count, 2)
+                self.assertTrue(all(call.args[3]['VERSION'] == expected
+                                    for call in run.call_args_list))
 
     def test_running_build_blocks_build_only_before_configure(self):
         before = self.prepare_build()

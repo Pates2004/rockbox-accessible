@@ -165,7 +165,9 @@ class CurtainRecoveryTests(unittest.TestCase):
             self.skipTest("C host compiler unavailable; run under WSL")
         paths = (*INPUTS, "apps/accessibility.c", "apps/plugin.c", __file__)
         inputs = {str(path): (ROOT / path).read_bytes() for path in paths}
-        decoded = {path: content.decode("utf-8") for path, content in inputs.items()}
+        # Keep raw bytes for source guards; parse C with universal newlines.
+        decoded = {path: content.decode("utf-8").replace("\r\n", "\n")
+                   for path, content in inputs.items()}
         plugin = decoded["apps/plugin.c"]
         self.assertRegex(plugin, r'#if defined\(HIBY_R1\) && defined\(HAVE_ESPEAK\)\s+'
                                 r'plugin_button_get,\s+plugin_button_get_w_tmo,\s+#else\s+'

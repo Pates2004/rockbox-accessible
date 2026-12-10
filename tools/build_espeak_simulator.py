@@ -237,7 +237,7 @@ def main():
         version = "0ed3734e5e-espeak-r34-hibyr1-" + ("win-alpha20-20261025" if windows else "alpha15-20261023")
     elif arguments.target == "rg35xxh":
         version = "mespeak-r49-rg35xxh-" + ("win-" if windows else "") + "alpha2-20261210"
-    if provenance.get('delivery_version') == 'r49':
+    if provenance.get('delivery_version') == 'r49' and arguments.target != 'rg35xxh':
         version = "mespeak-r49-" + target_slug + ("-win-" if windows else "-") + "alpha1-20261207"
     if arguments.version:
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}", arguments.version):
