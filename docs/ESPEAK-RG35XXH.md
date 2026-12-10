@@ -19,6 +19,11 @@ Extract the install ZIP into the CFW's PortMaster `ports` directory. Keep both
 **Rockbox Accessible** from the Ports menu. Its name and directory differ from
 the existing PortMaster Rockbox port so both can be kept deliberately.
 
+Some CFWs separate launch scripts from port data. On muOS, put the script in the
+card's `roms/PORTS` directory and the `rockbox-accessible` folder in its `ports`
+directory. Both SD slots are searched. A portable layout with both items beside
+each other also works when that directory is exposed by the frontend.
+
 New packages use English, Talkbox off, and an enabled accessibility shortcut.
 Press **Select three times** to toggle Talkbox. The physical Power button remains
 under the CFW's control for sleep/power management. This is the RG35XX H shortcut;
@@ -90,8 +95,32 @@ application exit. An OS power cut or forced kill requires separate validation.
 | --- | --- | --- |
 | Knulli | `knulli-*` / compatible `batocera-*`, BlueZ/HCI, PulseAudio | Primary target; hardware and frontend accessibility not yet accepted |
 | ROCKNIX | `rocknix-bluetooth`, BlueZ, `nmcli`, PulseAudio-compatible server | Version/service dependent; hardware untested |
-| muOS / MustardOS | BlueZ and its init helper; mounted storage and backlight; temporary idle-setting adapter | Its custom Wi-Fi profile service is not yet integrated; audio depends on installed services |
-| Stock / other OS | Generic available Linux interfaces only | No claim of an installable stock-OS package or working Bluetooth audio |
+| muOS / MustardOS | Canonical `MUOS/PortMaster` paths; BlueZ and its init helper; mounted storage, backlight and temporary idle-setting adapter | Its custom Wi-Fi profile service is not yet integrated; native PipeWire-only output selection needs the OS UI unless a PulseAudio-compatible service is present |
+| 64-bit Stock OS Mod | Installed community PortMaster adapter, inherited control directory and generic Linux interfaces | Conditional launch path only; OS libraries, display, audio and radios need device testing |
+| NextUI H700 | Community H700 PortMaster pak, `/PortMaster` or inherited control directory; standard controller API | Requires a compatible 64-bit runtime and current H700 pak; RG35XX H and its OS services are untested |
+| MinUI / old 32-bit Stock / other OS | No qualified ready-to-run route | A 64-bit kernel alone does not supply the required 64-bit loader and SDL2 userland |
+
+### Cross-CFW review, 2026-12-10
+
+The official [PortMaster device list](https://portmaster.games/supported-devices)
+names Knulli, ROCKNIX and muOS for RG35XX H. The launcher accepts PortMaster's
+inherited `controlfolder` / `PORTMASTER_HOME`, its `/PortMaster` root and both
+muOS card paths. It also declares `GAMEDIR` in the form inspected by the NextUI
+wrapper. Host tests exercise those launch layouts, controller mapping, application
+exit and restoration of temporary settings; they do not emulate the CFW itself.
+
+[ROCKNIX documents Bluetooth audio and controllers](https://rocknix.org/devices/anbernic/rg35xx-h/).
+Current [MustardOS documents Bluetooth pairing](https://muos.dev/tour/modules/muxbtall),
+but its custom network profiles and native PipeWire routing differ from
+NetworkManager/ConnMan and PulseAudio. The application never reports those
+unavailable interfaces as a successful connection or output change.
+
+[Stock OS Mod](https://github.com/cbepx-me/Anbernic-H700-RG-xx-StockOS-Modification)
+points to a separate community PortMaster build. The
+[NextUI H700 PortMaster pak](https://github.com/Logarythms/nextui-portmaster-h700)
+requires NextUI rc11 or newer and its maintainer explicitly leaves other H700
+models, including RG35XX H, unverified. MinUI and older Stock installations may
+have a 32-bit userland; this AArch64 application is not a 32-bit build.
 
 Knulli's frontend screen-reader availability has **not** been confirmed. Talkbox
 inside Rockbox does not establish accessibility of boot, CFW menus or PortMaster.

@@ -20,21 +20,38 @@ class LauncherTests(unittest.TestCase):
         launcher=(ROOT/'tools/run-espeak-rg35xxh.sh').read_text()
         # Extracted-fixture adapter replaces only hardware search roots. This
         # keeps every shell operation and ownership check inside the real script.
-        for value in ('/opt/system/Tools/PortMaster','/opt/tools/PortMaster','/roms/ports/PortMaster','/sys/class/backlight','/sys/kernel/debug/dispdbg','/var/run/battery-saver'):
+        for value in ('/opt/system/Tools/PortMaster','/opt/tools/PortMaster','/roms/ports/PortMaster',
+                      '/roms2/ports/PortMaster','/mnt/mmc/MUOS/PortMaster',
+                      '/mnt/sdcard/MUOS/PortMaster','/PortMaster',
+                      '/mnt/mmc/ports/rockbox-accessible','/mnt/sdcard/ports/rockbox-accessible',
+                      '/userdata/roms/ports/rockbox-accessible','/roms/ports/rockbox-accessible',
+                      '/roms2/ports/rockbox-accessible',
+                      '/sys/class/backlight','/sys/kernel/debug/dispdbg','/var/run/battery-saver'):
             self.assertIn(value,launcher)
-            launcher=launcher.replace(value,str(area/'absent'/value.lstrip('/')))
-        for cfw,terminated in (('knulli',False),('muos',False),('knulli',True)):
-            with self.subTest(cfw=cfw,terminated=terminated):
-                location=area/(cfw+('-terminated' if terminated else '')+' Polish Żółć');location.mkdir()
+            replacement=str(area/'absent'/value.lstrip('/'))
+            if value=='/PortMaster':
+                # This root also occurs in longer paths and XDG expansions.
+                launcher=launcher.replace(' /PortMaster ', ' '+replacement+' ')
+            else:
+                launcher=launcher.replace(value,replacement)
+        layouts=(('knulli',False,'xdg'),('muos',False,'muos'),
+                 ('ROCKNIX',False,'inherited'),('Stock',False,'home'),
+                 ('NextUI',False,'nextui'),('knulli',True,'xdg'))
+        for cfw,terminated,layout in layouts:
+            with self.subTest(cfw=cfw,terminated=terminated,layout=layout):
+                location=area/(cfw+'-'+layout+('-terminated' if terminated else '')+' Polish Żółć');location.mkdir()
                 script=location/'Rockbox Accessible.sh';script.write_text(launcher)
-                app=location/'rockbox-accessible';(app/'.rockbox').mkdir(parents=True)
+                app=location/('ports/rockbox-accessible' if layout=='nextui' else 'rockbox-accessible');(app/'.rockbox').mkdir(parents=True)
                 executable=app/'rockbox'
                 executable.write_text('#!/bin/bash\nprintf "%s\\n%s\\n%s\\n" "$ROCKBOX_CFW" "$SDL_GAMECONTROLLERCONFIG" "$PWD" > "$RESULT/app.txt"\nif [[ "$TEST_SIGNAL" == 1 ]]; then echo $$ > "$RESULT/child.pid"; exec sleep 20; fi\nexit 7\n')
                 executable.chmod(0o755)
                 backlight=area/'absent/sys/kernel/debug/dispdbg';backlight.mkdir(parents=True,exist_ok=True)
                 for attribute in ('name','command','param','start'): (backlight/attribute).write_text('0\n')
                 (backlight/'info').write_text('42\n')
-                pm=location/'data/PortMaster';pm.mkdir(parents=True)
+                if layout=='muos': pm=area/'absent/mnt/mmc/MUOS/PortMaster'
+                elif layout=='nextui': pm=area/'absent/PortMaster'
+                else: pm=location/'data/PortMaster'
+                pm.mkdir(parents=True,exist_ok=True)
                 control=r'''
 CFW_NAME=$TEST_CFW
 get_controls() { sdl_controllerconfig='guid,Console,a:b0,b:b1,x:b2,y:b3,'; }
@@ -46,7 +63,16 @@ pm_finish() { printf '%s\n' finish > "$RESULT/finish.txt"; }
                 (pm/'control.txt').write_text(control)
                 battery=area/'absent/var/run/battery-saver';battery.mkdir(parents=True,exist_ok=True)
                 other=battery/'other.pause';other.write_text('other owner')
-                environment=dict(os.environ,XDG_DATA_HOME=str(location/'data'),RESULT=str(location),TEST_CFW=cfw,TEST_SIGNAL=str(int(terminated)))
+                environment=dict(os.environ,XDG_DATA_HOME=str(location/'data' if layout=='xdg' else location/'no-xdg'),RESULT=str(location),TEST_CFW=cfw,TEST_SIGNAL=str(int(terminated)))
+                for name in ('controlfolder','PORTMASTER_HOME','directory'):
+                    environment.pop(name,None)
+                if layout=='inherited': environment['controlfolder']=str(pm)
+                if layout=='home': environment['PORTMASTER_HOME']=str(pm)
+                if layout=='nextui':
+                    environment['directory']=str(location).lstrip('/')
+                    declaration=next(line for line in launcher.splitlines() if line.startswith('GAMEDIR='))
+                    resolved=subprocess.check_output(['bash','-c',declaration+'\nprintf "%s" "$GAMEDIR"'],env=environment,text=True)
+                    self.assertEqual(resolved,str(app),'NextUI wrapper must discover the exact app before executing its launcher')
                 if terminated:
                     child=subprocess.Popen(['bash',str(script)],cwd='/',env=environment,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,start_new_session=True)
                     try:
@@ -78,5 +104,8 @@ pm_finish() { printf '%s\n' finish > "$RESULT/finish.txt"; }
                         'settings/power/idle_display=0','settings/power/idle_mute=0','settings/power/idle_sleep=0',
                         'settings/power/idle_display=3','settings/power/idle_mute=5','settings/power/idle_sleep=7'])
                     self.assertEqual((location/'hotkey.txt').read_text(),'restart\nrestart\n')
+                # This canonical path must not shadow the next independent case.
+                if layout in ('muos','nextui'):
+                    (pm/'control.txt').rename(location/'tested-control.txt')
 
 if __name__=='__main__':unittest.main()

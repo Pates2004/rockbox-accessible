@@ -2,16 +2,31 @@
 # RG35XX H application launcher. Hardware services remain owned by the CFW.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+# PortMaster wrappers, including NextUI's H700 adapter, inspect this declaration.
+GAMEDIR="/${directory:-roms}/ports/rockbox-accessible"
 launcher_dir=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd) || exit 1
-app_dir="$launcher_dir/rockbox-accessible"
-if [[ ! -x "$app_dir/rockbox" || ! -d "$app_dir/.rockbox" ]]; then
+app_dir=
+for candidate in "$launcher_dir/rockbox-accessible" "$GAMEDIR" \
+    /mnt/mmc/ports/rockbox-accessible /mnt/sdcard/ports/rockbox-accessible \
+    /userdata/roms/ports/rockbox-accessible /roms/ports/rockbox-accessible \
+    /roms2/ports/rockbox-accessible; do
+    if [[ -x "$candidate/rockbox" && -d "$candidate/.rockbox" ]]; then
+        app_dir=$candidate
+        break
+    fi
+done
+if [[ -z "$app_dir" ]]; then
     printf '%s\n' 'Incomplete Rockbox Accessible installation / Niepełna instalacja.' >&2
     exit 1
 fi
 
+inherited_controlfolder=${controlfolder:-${PORTMASTER_HOME:-}}
 controlfolder=
-for candidate in /opt/system/Tools/PortMaster /opt/tools/PortMaster \
-    "${XDG_DATA_HOME:-$HOME/.local/share}/PortMaster" /roms/ports/PortMaster; do
+for candidate in "$inherited_controlfolder" /PortMaster \
+    /opt/system/Tools/PortMaster /opt/tools/PortMaster \
+    "${XDG_DATA_HOME:-$HOME/.local/share}/PortMaster" \
+    /mnt/mmc/MUOS/PortMaster /mnt/sdcard/MUOS/PortMaster \
+    /roms/ports/PortMaster /roms2/ports/PortMaster; do
     if [[ -r "$candidate/control.txt" ]]; then controlfolder=$candidate; break; fi
 done
 if [[ -z "$controlfolder" ]]; then

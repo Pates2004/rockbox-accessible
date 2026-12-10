@@ -19,6 +19,11 @@ Zachowaj obok siebie `Rockbox Accessible.sh` i katalog `rockbox-accessible`.
 Uruchom **Rockbox Accessible** z menu portów. Nazwa i katalog są inne niż
 w istniejącym porcie Rockboksa, więc można celowo zachować obie aplikacje.
 
+Niektóre systemy rozdzielają skrypty startowe i dane portów. W muOS umieść
+skrypt w `roms/PORTS` na karcie, a katalog `rockbox-accessible` w jej katalogu
+`ports`. Sprawdzane są oba gniazda kart. Układ przenośny z oboma elementami
+obok siebie również działa, jeżeli menu systemu pokazuje ten katalog.
+
 Nowa paczka ma język angielski, wyłączony Talkbox i włączony skrót dostępności.
 Naciśnij **Select trzy razy**, żeby przełączyć Talkbox. Fizyczny Power pozostaje
 do obsługi usypiania i zasilania przez system konsoli. To skrót RG35XX H;
@@ -93,8 +98,33 @@ zasilania i wymuszone zabicie procesu wymagają osobnych prób.
 | --- | --- | --- |
 | Knulli | `knulli-*` / zgodne `batocera-*`, BlueZ/HCI, PulseAudio | Główny cel; sprzęt i dostępność menu systemu nadal niesprawdzone |
 | ROCKNIX | `rocknix-bluetooth`, BlueZ, `nmcli`, serwer zgodny z PulseAudio | Zależne od wersji i usług; sprzęt niesprawdzony |
-| muOS / MustardOS | BlueZ i pomocnik startowy; nośniki i podświetlenie; tymczasowa zmiana ustawień bezczynności | Własna usługa profili Wi-Fi nie jest jeszcze zintegrowana; dźwięk zależy od usług |
-| System fabryczny / inny | Tylko rzeczywiście dostępne standardowe interfejsy Linuksa | Bez deklaracji gotowej instalacji na systemie fabrycznym lub działania dźwięku Bluetooth |
+| muOS / MustardOS | Kanoniczne ścieżki `MUOS/PortMaster`; BlueZ i pomocnik startowy; nośniki, podświetlenie i tymczasowa zmiana ustawień bezczynności | Własna usługa profili Wi-Fi nie jest jeszcze zintegrowana; wybór wyjścia przy samym natywnym PipeWire wymaga menu systemu, chyba że jest usługa zgodna z PulseAudio |
+| 64-bitowy Stock OS Mod | Zainstalowany społecznościowy adapter PortMastera, odziedziczony katalog sterowania i standardowe interfejsy Linuksa | Warunkowa ścieżka uruchomienia; biblioteki, obraz, dźwięk i radia wymagają prób na urządzeniu |
+| NextUI H700 | Społecznościowy pakiet PortMaster H700, `/PortMaster` lub odziedziczony katalog sterowania; standardowy interfejs kontrolera | Wymaga zgodnego środowiska 64-bitowego i aktualnego pakietu H700; RG35XX H i usługi systemowe są niesprawdzone |
+| MinUI / starszy 32-bitowy Stock / inny system | Brak zweryfikowanej gotowej ścieżki uruchomienia | Sam 64-bitowy kernel nie zapewnia potrzebnego 64-bitowego loadera i bibliotek SDL2 |
+
+### Przegląd zgodności z systemami, 2026-12-10
+
+Oficjalna [lista urządzeń PortMastera](https://portmaster.games/supported-devices)
+wymienia Knulli, ROCKNIX i muOS dla RG35XX H. Skrypt startowy uwzględnia
+odziedziczone `controlfolder` / `PORTMASTER_HOME`, katalog `/PortMaster`
+oraz ścieżki muOS na obu kartach. Deklaruje też `GAMEDIR` w postaci rozpoznawanej
+przez adapter NextUI. Testy komputera sprawdzają te układy uruchamiania,
+mapowanie kontrolera, zamykanie aplikacji i przywracanie tymczasowych ustawień;
+nie emulują całego systemu konsoli.
+
+[ROCKNIX dokumentuje dźwięk Bluetooth i kontrolery](https://rocknix.org/devices/anbernic/rg35xx-h/).
+Aktualny [MustardOS dokumentuje parowanie Bluetooth](https://muos.dev/tour/modules/muxbtall),
+ale jego własne profile sieciowe i natywne sterowanie PipeWire różnią się od
+NetworkManager/ConnMan i PulseAudio. Aplikacja nie zgłasza niedostępnego
+interfejsu jako udanego połączenia ani zmiany wyjścia.
+
+[Stock OS Mod](https://github.com/cbepx-me/Anbernic-H700-RG-xx-StockOS-Modification)
+wskazuje osobną społecznościową wersję PortMastera.
+[Pakiet PortMaster H700 dla NextUI](https://github.com/Logarythms/nextui-portmaster-h700)
+wymaga NextUI rc11 lub nowszego, a jego autor wyraźnie pozostawia pozostałe
+modele H700, w tym RG35XX H, bez weryfikacji. MinUI i starszy Stock mogą mieć
+32-bitowe biblioteki systemowe; ta aplikacja AArch64 jest 64-bitowa.
 
 Nie potwierdzono czytnika ekranu w menu Knulli. Talkbox w Rockboxie nie dowodzi
 dostępności uruchamiania konsoli, jej systemu ani PortMastera. Symulator Windows
