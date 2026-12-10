@@ -551,6 +551,9 @@ sub buildzip {
     my @rock_targetdirs = <CATEGORIES>;
     close CATEGORIES;
     foreach my $line (@rock_targetdirs) {
+        # A Windows checkout or editor must not turn the category into a path
+        # ending in CR (nor rename an overlay to a file called "viewers\r").
+        $line =~ s/\r?\n\z//;
         if ($line =~ /([^,]*),(.*)/) {
             my ($plugin, $dir)=($1, $2);
             if($dir  eq 'games' and substr(${plugin}, 0, 4) eq "sgt-") {

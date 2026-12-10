@@ -194,7 +194,7 @@ class PublicSourceNoticeTests(unittest.TestCase):
     def test_unix_build_entry_points_keep_lf_with_windows_autocrlf(self):
         paths = ["tools/configure", "tools/genlang", "tools/langstatus", "tools/langv1tov2",
                  "tools/updatelang", "tools/rockboxdev.sh", "tools/run-espeak-simulator.sh",
-                 "tools/buildzip.pl", "tools/prepare_hiby_notices.py"]
+                 "tools/buildzip.pl", "tools/prepare_hiby_notices.py", "apps/plugins/CATEGORIES"]
         expected = {path: {"text": "set", "eol": "lf"} for path in paths}
         for autocrlf in ("false", "true"):
             with self.subTest(autocrlf=autocrlf):
