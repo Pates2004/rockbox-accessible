@@ -587,11 +587,11 @@ class ContextGuiProtocolTests(unittest.TestCase):
                 services.require_connectivity_first_row(invalid, labels)
 
     def test_profile_root_and_both_profile_orders_match_actual_source_contract(self):
-        source = (services.ROOT / "apps/accessibility.c").read_text(encoding="utf-8")
+        source = (services.ROOT / "apps/plugins/lib/accessibility_controls_ui.c").read_text(encoding="utf-8")
         declaration = re.search(r'static const int button_root_labels\[\]\s*=\s*\{([^}]+)\}', source)
         self.assertIsNotNone(declaration)
         self.assertEqual(tuple(re.findall(r'LANG_[A-Z_0-9]+', declaration[1])), services.BUTTON_ROOT_ROWS)
-        self.assertRegex(source, r'ACCESSIBILITY_BUTTON_COUNT \* ACCESSIBILITY_BUTTON_SLOT_COUNT \+ 1,\s*'
+        self.assertRegex(source, r'physical_visible_rows\(\) \+ 1,\s*'
                          r'\(void \*\)\(intptr_t\)context')
         self.assertIn('accessibility_button_profile_menu(selection ? CONTEXT_WPS : CONTEXT_STD)', source)
         self.assertEqual(len(services.BUTTON_ROWS), 21)
@@ -721,7 +721,7 @@ class ContextGuiProtocolTests(unittest.TestCase):
                     builder.menu_cycle_fixture(rows, observations).cycle("Broken guide", expected_order=rows)
 
     def test_guide_contexts_are_bound_to_actual_source_and_catalog_requirements(self):
-        source = (services.ROOT / "apps/accessibility.c").read_text(encoding="utf-8")
+        source = (services.ROOT / "apps/plugins/lib/accessibility_controls_ui.c").read_text(encoding="utf-8")
         labels = re.search(r'static const int button_guide_context_labels\[\]\s*=\s*\{([^}]+)\}', source)
         self.assertIsNotNone(labels)
         self.assertEqual(tuple(re.findall(r'LANG_[A-Z_0-9]+', labels[1])), services.GUIDE_CONTEXT_ROWS)

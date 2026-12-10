@@ -35,7 +35,7 @@
 #include "crc32.h"
 #include "sound.h"
 #include "settings.h"
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
+#ifdef HAVE_ESPEAK
 #include "accessibility.h"
 #endif
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
@@ -1192,9 +1192,9 @@ void settings_apply(bool read_disk)
 #ifdef HAVE_TOUCHSCREEN
     touchscreen_set_mode(global_settings.touch_mode);
     memcpy(&calibration_parameters, &global_settings.ts_calibration_data, sizeof(struct touchscreen_parameter));
+#endif
 #ifdef HAVE_ESPEAK
     accessibility_init();
-#endif
 #endif
 
 #if !defined(SIMULATOR) && !defined(USB_NONE) && (defined(HAVE_USB_ADB) || defined(HAVE_USB_POWER))

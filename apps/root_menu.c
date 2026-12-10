@@ -707,7 +707,7 @@ static int get_selection(int last_screen)
     return 0;
 }
 
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
+#ifdef HAVE_ESPEAK
 static int accessibility_destination = GO_TO_PREVIOUS;
 
 bool root_menu_request_screen(int screen)
@@ -985,7 +985,7 @@ void root_menu(void)
 
     while (true)
     {
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
+#ifdef HAVE_ESPEAK
         if (root_menu_navigation_pending())
             next_screen = root_menu_take_navigation();
 #endif

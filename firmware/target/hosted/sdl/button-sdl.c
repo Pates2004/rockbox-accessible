@@ -261,7 +261,12 @@ static bool event_handler(SDL_Event *event)
         if (event->window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
             sdl_app_has_input_focus = 1;
         else if (event->window.event == SDL_WINDOWEVENT_FOCUS_LOST)
+        {
             sdl_app_has_input_focus = 0;
+#ifdef RG35XXH
+            rg35xxh_controller_release_keys();
+#endif
+        }
         else if(event->window.event == SDL_WINDOWEVENT_RESIZED)
         {
             SDL_LockMutex(window_mutex);
@@ -293,6 +298,10 @@ static bool event_handler(SDL_Event *event)
     case SDL_KEYDOWN:
     case SDL_KEYUP:
         ev_key = event->key.keysym.sym;
+#ifdef RG35XXH
+        if (rg35xxh_controller_key(ev_key, event->type == SDL_KEYDOWN))
+            break;
+#endif
         button_event(ev_key, event->type == SDL_KEYDOWN);
         break;
 
@@ -431,7 +440,9 @@ static void show_sim_help(void)
     /*HELPTXT(, "");*/
     HELPTXT(SDLK_HELP, "display this window");
     HELPTXT(SDLK_KP_0, "screendump");
+#ifndef RG35XXH
     HELPTXT(SDLK_F5, "screendump");
+#endif
     HELPTXT(SDLK_TAB, "hide device background");
     HELPTXT(SDLK_0, "zoom display level 1/2");
     HELPTXT(SDLK_1, "zoom display level 1");
@@ -473,7 +484,13 @@ static void show_sim_help(void)
     }
 
     /* last one doesn't use the macro */
-    keyname = SDL_GetKeyName(SDLK_F1);
+    keyname = SDL_GetKeyName(
+#ifdef RG35XXH
+        SDLK_F12
+#else
+        SDLK_F1
+#endif
+    );
     strlcat(helptext, keyname, sizeof(helptext)-1);
     strlcat(helptext, "] display this window\n\n", sizeof(helptext)-1);
 
@@ -492,7 +509,11 @@ static void button_event(int key, bool pressed)
     {
 #ifdef SIMULATOR
     case SDLK_HELP:
+#ifdef RG35XXH
+    case SDLK_F12:
+#else
     case SDLK_F1:
+#endif
         if (!pressed)
             show_sim_help();
         return;

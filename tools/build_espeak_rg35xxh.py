@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'lib/espeak'))
 from data_provenance import validate_supplied_data, validate_packaged_data, supplied_source
 
-VERSION = 'mespeak-r49-rg35xxh-alpha1-20261207'
+VERSION = 'mespeak-r49-rg35xxh-alpha2-20261210'
 DEFAULTS = DEFAULT_CONFIG.replace(b'accessibility shortcut touch: on\n', b'')
 digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -101,7 +101,7 @@ def module_identity(image, suffix):
             if section[1] == 8 or relative < 0 or relative+12 > section[5]: raise ValueError('Invalid module header range')
             header = struct.unpack_from('<QHH', image, section[4]+relative)
             magic, target, api = header
-            expected_api = {'.rock': 0xe007, '.codec': 50, '.ovl': 1}[suffix]
+            expected_api = {'.rock': 0xe008, '.codec': 50, '.ovl': 1}[suffix]
             expected_magic = (0x52434f44, 0x52454e43) if suffix == '.codec' else (0x526f634b,)
             if magic not in expected_magic or target != 126 or api != expected_api:
                 raise ValueError(f'Wrong module target/ABI: {header}')
@@ -183,7 +183,7 @@ def main():
     shutil.copy2(ROOT/'docs/profiles/Accessible-Polish-RG35XXH.cfg', app/'Accessible-Polish.cfg')
     shutil.copy2(ROOT/'tools/run-espeak-rg35xxh.sh', package/'Rockbox Accessible.sh')
     (package/'Rockbox Accessible.sh').chmod(0o755)
-    for name in ('ESPEAK-RG35XXH.md','ESPEAK-RG35XXH-PL.md'):
+    for name in ('ESPEAK-RG35XXH.md','ESPEAK-RG35XXH-PL.md','ACCESSIBILITY-BUTTONS.md','ACCESSIBILITY-BUTTONS-PL.md'):
         shutil.copy2(ROOT/'docs'/name, app/name)
     for name, source in [('Rockbox-COPYING.txt', ROOT/'docs/COPYING'), ('eSpeak-LICENSE.txt',ROOT/'lib/espeak/License.txt'),
                          ('Sonic-LICENSE.txt',ROOT/'lib/espeak/sonic/LICENSE')]: shutil.copy2(source,app/name)

@@ -27,10 +27,12 @@
 #include "lang.h"
 #include "action.h"
 #include "settings.h"
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
+#ifdef HAVE_ESPEAK
 #include "accessibility.h"
+#ifdef HAVE_TOUCHSCREEN
 #include "accessibility_typing.h"
 #include "backlight.h"
+#endif
 #endif
 #include "rbpaths.h"
 #include "menu.h"
@@ -457,7 +459,7 @@ MAKE_MENU(usb_menu, ID2P(LANG_USB_MENU), 0, Icon_NOICON,
 #endif
          );
 
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK) && defined(HIBY_R1)
+#ifdef HAVE_ESPEAK
 MENUITEM_FUNCTION(accessibility_buttons_item, MENU_FUNC_CHECK_RETVAL,
                   ID2P(LANG_ACCESSIBILITY_BUTTONS), accessibility_buttons_menu, NULL, Icon_NOICON);
 #endif
@@ -501,9 +503,9 @@ MAKE_MENU(system_menu, ID2P(LANG_SYSTEM),
 #endif
 #if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
             &touchscreen_menu,
-#ifdef HIBY_R1
-            &accessibility_buttons_item,
 #endif
+#ifdef HAVE_ESPEAK
+            &accessibility_buttons_item,
 #endif
             &keyclick_menu,
 #ifdef HAVE_TOUCHPAD_SENSITIVITY_SETTING

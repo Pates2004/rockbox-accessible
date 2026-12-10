@@ -19,60 +19,10 @@
 static unsigned char heap[RB_ESPEAK_HEAP_BYTES] __attribute__((aligned(16)));
 static int heap_initialized;
 static size_t allocation_failures;
-static volatile int engine_busy;
-static volatile int engine_ready;
 static rb_espeak_yield_callback yield_callback;
 static void *yield_context;
 static char diagnostic[256];
 int rb_espeak_errno;
-
-int rb_espeak_engine_acquire(void)
-{
-#if CONFIG_PLATFORM & PLATFORM_HOSTED
-    return !__atomic_exchange_n(&engine_busy, 1, __ATOMIC_ACQUIRE);
-#else
-    int previous = disable_irq_save();
-    int acquired = !engine_busy;
-    if (acquired)
-        engine_busy = 1;
-    restore_irq(previous);
-    return acquired;
-#endif
-}
-
-void rb_espeak_engine_release(void)
-{
-#if CONFIG_PLATFORM & PLATFORM_HOSTED
-    __atomic_store_n(&engine_busy, 0, __ATOMIC_RELEASE);
-#else
-    int previous = disable_irq_save();
-    engine_busy = 0;
-    restore_irq(previous);
-#endif
-}
-
-int rb_espeak_engine_ready(void)
-{
-#if CONFIG_PLATFORM & PLATFORM_HOSTED
-    return __atomic_load_n(&engine_ready, __ATOMIC_ACQUIRE);
-#else
-    int previous = disable_irq_save();
-    int ready = engine_ready;
-    restore_irq(previous);
-    return ready;
-#endif
-}
-
-void rb_espeak_engine_mark_ready(void)
-{
-#if CONFIG_PLATFORM & PLATFORM_HOSTED
-    __atomic_store_n(&engine_ready, 1, __ATOMIC_RELEASE);
-#else
-    int previous = disable_irq_save();
-    engine_ready = 1;
-    restore_irq(previous);
-#endif
-}
 
 void rb_espeak_native_set_yield(rb_espeak_yield_callback callback, void *context)
 {

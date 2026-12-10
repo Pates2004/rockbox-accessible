@@ -1,4 +1,42 @@
-# Physical button settings on HiBy R1
+# Physical button settings
+
+The editor interface is the bundled `accessibility_controls.rock` module, opened
+from System settings. This keeps the complete editor practical on small players.
+Install the full package with matching plugins: current sources use ABI `0xe008`
+and reject older modules. Input recognition and persistent settings remain in core.
+Touchscreen targets also retain their separate gesture and touch exploration settings.
+The advanced Key Remapper addon remains a separate tool.
+Accessibility bindings are processed before the standard keymap edited by Key Remapper.
+Native Clip+/Clip Zip Mespeak builds select `-Oz` size optimization when the
+compiler supports it. The older loaders' 1 MiB payload limit remains enforced;
+a successful link alone does not establish that the image fits.
+
+The full editor is shared by integrated Mespeak builds, including non-touch
+ports. It provides interface/playback profiles, single/double/triple/hold,
+spoken descriptions, launch destinations, a hold threshold, 20-second trials
+with rollback, and resets. Unsupported actions are hidden; key aliases appear
+once. Raw plugins retain their controls and recovery chords stay available.
+
+RG35XX H exposes Select, Start, A/B/X/Y, D-pad, L1/R1/L2/R2, volume,
+Function/Guide, both sticks' four directions and clicks, and three media keys
+when supplied by the OS: 30 inputs. Both sticks start fully unassigned and
+independent of the D-pad. Unassigned stick slots have no native fallback;
+unused double/triple slots do not delay an assigned single press. Stick
+directions are digital actions with a dead zone and hysteresis.
+
+Factory triple Select invokes the accessibility group, initially Talkbox, even
+with speech off. It is editable; resetting restores the shortcut. Power belongs
+to the OS. Windows uses F three times; F1–F5 simulate left up/down/left/right/click,
+F6–F10 the corresponding right-stick inputs, and F11 Function/Guide. Touch settings
+are absent. F12 opens simulator help. Actual controller/CFW exposure, including clicks, requires device tests.
+Other ports expose available standard keys; experimental targets keep their opt-in.
+
+Non-HiBy profiles use v12 with model identity and input count; foreign profiles
+are rejected. Earlier touchscreen profiles retain gestures, without importing
+formerly inactive HiBy-only physical rows as another target's keys. HiBy R1
+continues saving v11 and loading v1–v11.
+
+## HiBy R1 controls and compatibility
 
 Settings → General Settings → System → Physical button settings.
 System lists Touchscreen settings, Physical button settings and Interface sounds in that

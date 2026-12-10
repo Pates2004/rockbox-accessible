@@ -36,7 +36,7 @@ int main(void) {
     return 0;
 }
 '''
-        source=area/'actual-volume.c';source.write_text(preamble+headers+action[start:end]+prefix+actual+'int test_entry('+wrappers+main)
+        source=area/'actual-volume.c';source.write_text(preamble+headers+'\n#define HAVE_GLOBAL_ACCESSIBILITY_VOLUME\n'+action[start:end]+prefix+actual+'int test_entry('+wrappers+main)
         executable=area/'volume'
         result=subprocess.run(['gcc','-std=c99','-O1','-Wall','-Wextra','-Werror',str(source),'-o',str(executable)],capture_output=True,text=True,timeout=60)
         (area/'compile.log').write_text(result.stdout+result.stderr)

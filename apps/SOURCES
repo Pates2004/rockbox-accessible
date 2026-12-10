@@ -28,13 +28,15 @@ fileop.c
 #ifdef HAVE_TOUCHSCREEN
 gesture.c
 #ifdef HAVE_ESPEAK
+accessibility_touch_wake.c
+#endif
+#endif
+#ifdef HAVE_ESPEAK
 accessibility_gesture.c
 accessibility_buttons.c
 accessibility_typing.c
 accessibility_touch.c
-accessibility_touch_wake.c
 accessibility.c
-#endif
 #endif
 language.c
 main.c

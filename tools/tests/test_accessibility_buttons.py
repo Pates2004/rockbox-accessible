@@ -38,7 +38,7 @@ unsigned int probe_event(unsigned int type, unsigned int button, unsigned int cl
 {
     struct accessibility_button_event event = accessibility_buttons_process(&state, type, button, clicks, time);
     return event.consumed | (event.recognized << 1) | (event.repeat << 2) |
-        ((unsigned int)event.button << 4) | ((unsigned int)event.slot << 8);
+        ((unsigned int)event.button << 4) | ((unsigned int)event.slot << 12);
 }
 int probe_null(void)
 {
@@ -73,7 +73,7 @@ int probe_null(void)
 
     def event(self, kind, button=0, clicks=3, time=0):
         value = self.library.probe_event(kind, button, clicks, time)
-        return bool(value & 1), bool(value & 2), bool(value & 4), (value >> 4) & 15, value >> 8
+        return bool(value & 1), bool(value & 2), bool(value & 4), (value >> 4) & 255, value >> 12
 
     def click(self, start, button=0, clicks=3):
         pressed = self.event(0, button, clicks, start)
@@ -200,11 +200,17 @@ int probe_null(void)
         self.assertFalse(self.event(3, time=2000)[1])
 
     def test_invalid_input_cancels_safely(self):
-        for kind, button, clicks in [(9, 0, 3), (0, 5, 3), (0, 255, 3), (0, 0, 0), (0, 0, 4)]:
+        for kind, button, clicks in [(9, 0, 3), (0, 256, 3), (0, 0xffffffff, 3), (0, 0, 0), (0, 0, 4)]:
             self.setUp()
             self.click(0)
             self.assertFalse(self.event(kind, button, clicks, 100)[1])
             self.assertFalse(self.event(3, time=1000)[1])
+
+    def test_extended_control_ids_retain_identity(self):
+        for button in (5, 17, 26, 29, 254, 255):
+            self.setUp()
+            self.event(0, button, 1, 0)
+            self.assertEqual(self.event(1, button, 1, 50), (True, True, False, button, 0))
 
 
 if __name__ == "__main__":

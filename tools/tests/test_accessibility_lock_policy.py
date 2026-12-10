@@ -684,6 +684,7 @@ int main(int argc, char **argv)
 
 FIRMWARE = r'''
 #define HAVE_SW_POWEROFF
+#define POWEROFF_BUTTON_MATCH(button) ((button) & POWEROFF_BUTTON)
 #define CONFIG_CHARGING 0
 #define CONFIG_PLATFORM 0
 #define PLATFORM_NATIVE 1
@@ -748,7 +749,10 @@ def recognizer_source(inputs):
     module = module[:module.rfind("\n#else")]
     button_header = without_includes((ROOT / "apps/accessibility_buttons.h").read_text(encoding="utf-8"))
     button_code = without_includes((ROOT / "apps/accessibility_buttons.c").read_text(encoding="utf-8"))
-    enumeration = re.search(r"enum accessibility_action\s*\{.*?\};", module, re.DOTALL)[0]
+    enumeration = without_includes((ROOT / "apps/accessibility_button_editor.h").read_text(encoding="utf-8"))
+    mapping = without_includes((ROOT / "apps/accessibility_button_map.h").read_text(encoding="utf-8"))
+    labels = sorted(set(re.findall(r"\bLANG_[A-Z0-9_]+", mapping)))
+    enumeration += "\nenum {" + ",".join(labels) + "};\n" + mapping
     prelude = button_header + button_code + enumeration + r'''
 static struct { uint8_t buttons[ACCESSIBILITY_BUTTON_COUNT][ACCESSIBILITY_BUTTON_SLOT_COUNT];
     uint8_t button_launch[ACCESSIBILITY_BUTTON_COUNT][ACCESSIBILITY_BUTTON_SLOT_COUNT];
@@ -758,8 +762,6 @@ static struct accessibility_buttons button_recognizers[ACCESSIBILITY_BUTTON_COUN
 static bool initialized = true, physical_context_valid, physical_repeat;
 static bool physical_locked;
 static int physical_context, physical_contact, physical_blocked;
-static const int physical_buttons[ACCESSIBILITY_BUTTON_COUNT] = {
-    BUTTON_POWER, BUTTON_PLAY, BUTTON_NEXT, BUTTON_VOL_UP, BUTTON_VOL_DOWN };
 static void accessibility_check_trial(void) {}
 static int do_global_volume(int action) { return action; }
 static bool accessibility_repeat_safe(unsigned int mapping, int context)

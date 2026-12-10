@@ -40,6 +40,7 @@
 #include "talk.h"
 #ifdef HAVE_ESPEAK
 #include "tts.h"
+#include "accessibility_button_editor.h"
 #ifdef HIBY_R1
 #include "accessibility.h"
 #endif
@@ -956,6 +957,10 @@ static const struct plugin_api rockbox_api = {
 
 #ifdef HAVE_HW_H264
     &target_hw_h264_api,
+#endif
+
+#ifdef HAVE_ESPEAK
+    accessibility_button_editor_get,
 #endif
 
     /* new stuff at the end, sort into place next time

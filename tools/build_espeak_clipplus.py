@@ -50,7 +50,7 @@ CLIPPLUS = FirmwareTarget('sansaclipplus', 'clipplus', 'Clip+', 66, 66, b'cli+')
 CLIPZIP = FirmwareTarget('sansaclipzip', 'clipzip', 'Clip Zip', 79, 68, b'clzp')
 TARGETS = {target.name: target for target in (CLIPPLUS, CLIPZIP)}
 TARGET_ID = 66
-PLUGIN_ABI = 0xe007
+PLUGIN_ABI = 0xe008
 PREFIX = 'arm-none-eabi-'
 REQUIRED_SYMBOLS = ('rb_espeak_synth_tracked', 'rb_espeak_synth_character',
                     'espeak_Synth', 'tts_speak', 'reclist_speak', 'audio_set_pcm_output')

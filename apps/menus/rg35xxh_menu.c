@@ -175,7 +175,7 @@ static void system_info(void)
     rows_reset();
     char text[256];
     const char *os = getenv("ROCKBOX_CFW");
-    snprintf(text, sizeof(text), "%s: %s", str(LANG_RG_OS), os ? os : str(LANG_RG_UNAVAILABLE));
+    snprintf(text, sizeof(text), "%s: %s", str(LANG_RG_OS), os ? os : (const char *)str(LANG_RG_UNAVAILABLE));
     row_add(text, NULL);
     int battery = rg35xxh_battery_percent();
     if (battery >= 0) snprintf(text, sizeof(text), "%s: %d%%", str(LANG_RG_BATTERY), battery);

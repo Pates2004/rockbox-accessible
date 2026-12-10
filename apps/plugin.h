@@ -182,7 +182,7 @@ int plugin_open(const char *plugin, const char *parameter);
  * any new functions "waiting" at the end of the list.
  */
 #ifdef HAVE_ESPEAK
-#define PLUGIN_API_VERSION 0xe007
+#define PLUGIN_API_VERSION 0xe008
 #else
 #define PLUGIN_API_VERSION 285
 #endif
@@ -215,6 +215,8 @@ enum plugin_tsr_status {
          existing APIs then also update PLUGIN_MIN_API_VERSION to current
          version
  */
+struct accessibility_button_editor;
+
 struct plugin_api {
     const char *rbversion;
     struct user_settings* global_settings;
@@ -1055,6 +1057,10 @@ struct plugin_api {
 
 #ifdef HAVE_HW_H264
     const struct hw_h264_api *hw_h264;
+#endif
+
+#ifdef HAVE_ESPEAK
+    const struct accessibility_button_editor *(*accessibility_button_editor_get)(void);
 #endif
 
     /* new stuff at the end, sort into place next time

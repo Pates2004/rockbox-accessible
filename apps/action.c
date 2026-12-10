@@ -45,6 +45,8 @@
 #endif
 
 #if defined(HAVE_ESPEAK) && !defined(BOOTLOADER)
+#include "accessibility.h"
+#include "root_menu.h"
 #include "accessibility_screen.h"
 #include "accessibility_touch_wake.h"
 #if defined(SANSA_CLIPPLUS) || defined(SANSA_CLIPZIP) || defined(RG35XXH)
@@ -57,10 +59,6 @@
 #ifdef HAVE_TOUCHSCREEN
 #include "statusbar-skinned.h"
 #include "viewport.h"
-#ifdef HAVE_ESPEAK
-#include "accessibility.h"
-#include "root_menu.h"
-#endif
 #endif
 
 #ifdef HAVE_BACKLIGHT
@@ -75,6 +73,10 @@
 
 #define REPEAT_WINDOW_TICKS HZ/4
 #define ACTION_FILTER_TICKS HZ/2 /* timeout between filtered actions SL/BL */
+
+#if defined(HAVE_VOLUME_IN_LIST) && (defined(HAVE_ESPEAK) || defined(HIBY_R1) || defined(RG35XXH))
+#define HAVE_GLOBAL_ACCESSIBILITY_VOLUME
+#endif
 
 /* act_cur holds action state during get_action() call */
 typedef struct
@@ -199,10 +201,10 @@ static inline bool has_flag(unsigned int value, unsigned int flag)
     return ((value & flag) == flag);
 }
 
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK) && !defined(HAS_BUTTON_HOLD)
+#if defined(HAVE_ESPEAK) && !defined(HAS_BUTTON_HOLD)
 static bool accessibility_forced_lock;
 #endif
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
+#ifdef HAVE_ESPEAK
 static bool accessibility_custom_click;
 #endif
 
@@ -405,7 +407,13 @@ static inline bool action_poll_button(action_last_t *last, action_cur_t *cur)
     }
     else
 #endif
+    {
+#if defined(HAVE_BUTTON_AUXILIARY) && defined(HAVE_ESPEAK)
+        *button = button_get_w_tmo_with_auxiliary(cur->timeout);
+#else
         *button = button_get_w_tmo(cur->timeout);
+#endif
+    }
 
    /* ********************************************************
     * Can return button immediately, sys_event & multimedia
@@ -413,7 +421,8 @@ static inline bool action_poll_button(action_last_t *last, action_cur_t *cur)
     * sys events can be pulled with button_get_data.
     * BUTTON_REDRAW should result in a screen refresh
     */
-    if (*button == BUTTON_NONE || (*button & (SYS_EVENT|BUTTON_MULTIMEDIA)) != 0)
+    if (*button == BUTTON_NONE || (*button & SYS_EVENT) != 0 ||
+        ((*button & BUTTON_MULTIMEDIA) && !BUTTON_IS_AUXILIARY(*button)))
     {
         return true;
     }
@@ -538,7 +547,8 @@ static bool accessibility_power_allowed(const action_last_t *last,
                                         const action_cur_t *cur)
 {
     return global_settings.accessibility_shortcut_enabled &&
-        !(cur->context & CONTEXT_PLUGIN) && !last->wait_for_release;
+        !(cur->context & CONTEXT_PLUGIN) && !last->wait_for_release &&
+        !accessibility_button_override(BUTTON_POWER, cur->context);
 }
 
 static bool accessibility_power_filter(action_last_t *last, action_cur_t *cur,
@@ -1318,7 +1328,7 @@ static inline int update_action_last(action_last_t *last, action_cur_t *cur)
 #endif
 
     /* Produce keyclick */
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
+#ifdef HAVE_ESPEAK
     if (!accessibility_custom_click)
 #endif
         keyclick_click(false, action);
@@ -1354,14 +1364,14 @@ static void init_act_cur(action_cur_t *cur,
 #endif
 }
 
-#if defined(HIBY_R1) && defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
+#ifdef HAVE_ESPEAK
 int accessibility_default_button_action(int button, int context, bool held_release)
 {
     action_last_t previous = action_last;
     action_cur_t current;
     init_act_cur(&current, context & ~ALLOW_SOFTLOCK, 0, NULL);
     current.button = button;
-#if !defined(HAS_BUTTON_HOLD) && !defined(BOOTLOADER)
+#if defined(HAVE_TOUCHSCREEN) && !defined(HAS_BUTTON_HOLD) && !defined(BOOTLOADER)
     current.physical_button = accessibility_physical_button(button) != 0;
 #endif
     previous.button = button & ~(BUTTON_REL | BUTTON_REPEAT);
@@ -1375,7 +1385,7 @@ int accessibility_default_button_action(int button, int context, bool held_relea
 }
 #endif
 
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
+#ifdef HAVE_ESPEAK
 static int accessibility_finish_button(action_last_t *last, action_cur_t *cur)
 {
     if (cur->action == ACTION_UNKNOWN)
@@ -1391,7 +1401,7 @@ static int accessibility_finish_button(action_last_t *last, action_cur_t *cur)
         {
             last->button = cur->button;
             last->tick = current_tick;
-#if !defined(HAS_BUTTON_HOLD) && !defined(BOOTLOADER)
+#if defined(HAVE_TOUCHSCREEN) && !defined(HAS_BUTTON_HOLD) && !defined(BOOTLOADER)
             if (cur->user_activity && !last->keys_locked)
                 last->inactivity_tick = current_tick;
 #endif
@@ -1408,7 +1418,7 @@ static int accessibility_finish_button(action_last_t *last, action_cur_t *cur)
     int raw = cur->button;
     if (cur->button == BUTTON_NONE)
         cur->button = last->button & ~(BUTTON_REL | BUTTON_REPEAT);
-#if !defined(HAS_BUTTON_HOLD) && !defined(BOOTLOADER)
+#if defined(HAVE_TOUCHSCREEN) && !defined(HAS_BUTTON_HOLD) && !defined(BOOTLOADER)
     cur->physical_button = accessibility_physical_button(cur->button) != 0;
 #endif
     bool feedback = cur->action != ACTION_WPS_STOPSEEK;
@@ -1576,7 +1586,7 @@ static int get_action_worker(action_last_t *last, action_cur_t *cur)
     hiby_bluetooth_service_process_notifications();
     cur->timeout = hiby_bluetooth_service_adjust_timeout(cur->timeout);
 #endif
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
+#ifdef HAVE_ESPEAK
     static int accessibility_context = -1;
     if (accessibility_context != cur->context)
     {
@@ -1584,7 +1594,7 @@ static int get_action_worker(action_last_t *last, action_cur_t *cur)
         accessibility_context = cur->context;
     }
     cur->timeout = accessibility_adjust_timeout(cur->timeout);
-#if !defined(HAS_BUTTON_HOLD) && !defined(BOOTLOADER)
+#if defined(HAVE_TOUCHSCREEN) && !defined(HAS_BUTTON_HOLD) && !defined(BOOTLOADER)
     cur->timeout = accessibility_touch_wake_timeout(cur->timeout);
 #endif
 #endif
@@ -1627,14 +1637,14 @@ static int get_action_worker(action_last_t *last, action_cur_t *cur)
             {
                 cur->action = ACTION_NONE;
                 do_softlock(last, cur);
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
+#ifdef HAVE_ESPEAK
                 accessibility_reset();
 #endif
                 return cur->action;
             }
 #endif
         }
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
+#ifdef HAVE_ESPEAK
         if (cur->button == BUTTON_NONE)
         {
             if (last->wait_for_release)
@@ -1642,7 +1652,7 @@ static int get_action_worker(action_last_t *last, action_cur_t *cur)
                 accessibility_reset();
                 return ACTION_NONE;
             }
-#if !defined(HAS_BUTTON_HOLD) && !defined(BOOTLOADER)
+#if defined(HAVE_TOUCHSCREEN) && !defined(HAS_BUTTON_HOLD) && !defined(BOOTLOADER)
             if (last->unlock_wait_for_press)
                 return ACTION_NONE;
 #endif
@@ -1654,12 +1664,13 @@ static int get_action_worker(action_last_t *last, action_cur_t *cur)
 #endif
             if (accessibility_handle_button(BUTTON_NONE, cur->context,
                     locked
-#if !defined(HAS_BUTTON_HOLD) && !defined(BOOTLOADER)
+#if defined(HAVE_TOUCHSCREEN) && !defined(HAS_BUTTON_HOLD) && !defined(BOOTLOADER)
                     && !accessibility_screen_locked_buttons()
 #endif
                     , &cur->action))
                 return accessibility_finish_button(last, cur);
         }
+#ifdef HAVE_TOUCHSCREEN
         if (cur->button == BUTTON_NONE && accessibility_enabled())
         {
             bool locked = false;
@@ -1683,6 +1694,7 @@ static int get_action_worker(action_last_t *last, action_cur_t *cur)
             }
             accessibility_cancel_touch();
         }
+#endif
         if (cur->button != BUTTON_NONE && cur->button != ACTION_REDRAW &&
             cur->button != SYS_BATTERY_UPDATE &&
             cur->button != SYS_CHARGER_CONNECTED &&
@@ -1697,6 +1709,10 @@ static int get_action_worker(action_last_t *last, action_cur_t *cur)
         return cur->action;
 #endif
     update_screen_has_lock(last, cur);
+#if defined(HAVE_ESPEAK) && !defined(HAS_BUTTON_HOLD) && !defined(HAVE_TOUCHSCREEN)
+    if (accessibility_forced_lock)
+        last->screen_has_lock = true;
+#endif
 #if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK) && !defined(HAS_BUTTON_HOLD)
     if (accessibility_forced_lock)
         last->screen_has_lock = true;
@@ -1769,7 +1785,7 @@ static int get_action_worker(action_last_t *last, action_cur_t *cur)
         return cur->action;
     }
 
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
+#ifdef HAVE_ESPEAK
     accessibility_cancel_touch();
     bool locked = false;
 #ifndef HAS_BUTTON_HOLD
@@ -1777,7 +1793,7 @@ static int get_action_worker(action_last_t *last, action_cur_t *cur)
 #endif
     if (accessibility_handle_button(cur->button, cur->context,
             locked
-#if !defined(HAS_BUTTON_HOLD) && !defined(BOOTLOADER)
+#if defined(HAVE_TOUCHSCREEN) && !defined(HAS_BUTTON_HOLD) && !defined(BOOTLOADER)
             && !accessibility_screen_locked_buttons()
 #endif
             , &cur->action))
@@ -1925,7 +1941,7 @@ void action_wait_for_release(void)
     button_clear_pressed();
 }
 
-#if defined(HIBY_R1) || defined(RG35XXH)
+#ifdef HAVE_GLOBAL_ACCESSIBILITY_VOLUME
 static int do_global_volume(int action)
 {
     if (action == ACTION_LIST_VOLUP || action == ACTION_LIST_VOLDOWN)
@@ -1956,11 +1972,11 @@ int get_action(int context, int timeout)
 
     action = do_backlight(&action_last, &current, action);
 
-#if defined(HIBY_R1) || defined(RG35XXH)
+#ifdef HAVE_GLOBAL_ACCESSIBILITY_VOLUME
     action = do_global_volume(action);
 #endif
 
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
+#ifdef HAVE_ESPEAK
     int pending = accessibility_process_pending(action, context);
     if (pending)
         action = pending;
@@ -2065,11 +2081,11 @@ int get_custom_action(int context,int timeout,
 
     action = do_backlight(&action_last, &current, action);
 
-#if defined(HIBY_R1) || defined(RG35XXH)
+#ifdef HAVE_GLOBAL_ACCESSIBILITY_VOLUME
     action = do_global_volume(action);
 #endif
 
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
+#ifdef HAVE_ESPEAK
     int pending = accessibility_process_pending(action, context);
     if (pending)
         action = pending;
@@ -2146,7 +2162,7 @@ void set_selective_softlock_actions(bool selective, unsigned int mask)
 #if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK) && !defined(BOOTLOADER)
     action_last.inactivity_tick = current_tick;
 #endif
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
+#ifdef HAVE_ESPEAK
     accessibility_forced_lock = false;
 #endif
 #if defined(HAVE_TOUCHPAD) || defined(HAVE_TOUCHSCREEN)

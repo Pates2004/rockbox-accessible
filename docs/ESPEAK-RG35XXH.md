@@ -37,7 +37,7 @@ bookmarks and resume information first. `launch.log` is also in the app folder.
 
 | Console control | Main use | Windows simulator key |
 | --- | --- | --- |
-| D-pad / left stick | Lists; previous/next track and seek in playback | Arrow keys |
+| D-pad | Lists; previous/next track and seek in playback | Arrow keys |
 | A | Accept; play/pause | Enter or Space |
 | B | Back; playback menu | Backspace |
 | X | Playback screen / track information | I |
@@ -54,6 +54,9 @@ Power behavior also depend on the CFW. The Windows simulator accepts `+`/`-` for
 application volume. Standard Rockbox context-dependent mappings remain in use;
 plugins can have their own controls. Physical controller mapping, hardware
 volume, sleep/resume and remote headphone buttons need console testing.
+
+
+The full shared button editor is available under System → Physical button settings. Both sticks are initially unassigned. See [button settings](ACCESSIBILITY-BUTTONS.md) for all inputs and Windows F1–F11 equivalents.
 
 ## Console menu and OS services
 

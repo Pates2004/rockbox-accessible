@@ -122,6 +122,10 @@ static int reset_calls;
 static int manager_calls;
 static int poll_calls, last_poll_context, last_timeout;
 static int legacy_clicks, custom_clicks, pending_launch_calls;
+static int volume_steps;
+#ifdef HAVE_GLOBAL_ACCESSIBILITY_VOLUME
+static void adjust_volume(int steps) { volume_steps += steps; }
+#endif
 static bool custom_buttons, custom_poll, custom_repeat, custom_launch, queued_launch;
 static bool queued_navigation;
 static int navigation_cancel_calls;
@@ -164,7 +168,7 @@ void send_event(int event, void *data) { (void)event; (void)data; }
 void keyclick_click(bool enabled, int action) { (void)enabled; (void)action; ++legacy_clicks; }
 void keyclick_click_physical(int action, bool repeat) { (void)action; custom_repeat = repeat; ++custom_clicks; }
 static bool accessibility_forced_lock;
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
+#ifdef HAVE_ESPEAK
 static bool accessibility_custom_click;
 #endif
 void skin_request_update_locked(bool locked) { (void)locked; }
@@ -183,7 +187,7 @@ void gesture_process(struct gesture *gesture, const struct touchevent *event)
 void gesture_reset(struct gesture *gesture)
 { (void)gesture; ++ordinary_reset_calls; }
 #endif
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
+#ifdef HAVE_ESPEAK
 bool accessibility_enabled(void) { return accessible; }
 bool accessibility_curtain_escape(int button)
 { (void)button; return recover_curtain; }
@@ -239,6 +243,7 @@ static void reset_action(bool enabled)
     navigation_cancel_calls = 0;
     custom_action = ACTION_STD_OK;
     legacy_clicks = custom_clicks = pending_launch_calls = 0;
+    volume_steps = 0;
     physical_calls = manager_calls = reset_calls = 0;
     ordinary_process_calls = ordinary_reset_calls = statusbar_calls = 0;
     poll_calls = 0; last_poll_context = -1; last_timeout = 0; pending_timer = false;
@@ -317,7 +322,12 @@ static int dispatch_cases(void)
     CHECK(!action_last.wait_for_release && manager_calls == 3);
 #else
     CHECK(event(TEST_PHYSICAL_BUTTON, context) == ACTION_STD_NEXT);
-    CHECK(physical_calls == 1 && manager_calls == 0 && reset_calls == 0);
+    CHECK(physical_calls == 1 && manager_calls == 0);
+#ifdef HAVE_ESPEAK
+    CHECK(reset_calls == 2); /* Context reset, then cancellation of touch state. */
+#else
+    CHECK(reset_calls == 0);
+#endif
     (void)manager_action;
     (void)manager_event;
 #endif
@@ -490,13 +500,38 @@ static int gesture_lock_cases(void)
 #endif
     return 0;
 }
+static int global_volume_cases(void)
+{
+#ifdef HAVE_GLOBAL_ACCESSIBILITY_VOLUME
+    const int contexts[] = {CONTEXT_STD, CONTEXT_KEYBOARD, CONTEXT_SETTINGS};
+    for (unsigned int index=0; index<sizeof(contexts)/sizeof(*contexts); ++index)
+    {
+        reset_action(true); custom_buttons=true; custom_action=ACTION_LIST_VOLUP;
+        CHECK(event(TEST_PHYSICAL_BUTTON,contexts[index])==ACTION_NONE);
+        CHECK(volume_steps==0);
+        CHECK(event(TEST_PHYSICAL_BUTTON|BUTTON_REL,contexts[index])==ACTION_NONE);
+        CHECK(volume_steps==1);
+        custom_action=ACTION_LIST_VOLDOWN;
+        CHECK(event(TEST_PHYSICAL_BUTTON,contexts[index])==ACTION_NONE);
+        queued_button=TEST_PHYSICAL_BUTTON|BUTTON_REL;
+        CHECK(get_custom_action(contexts[index],0,NULL)==ACTION_NONE);
+        CHECK(volume_steps==0);
+    }
+    reset_action(true); custom_buttons=true; custom_action=ACTION_WPS_VOLUP;
+    CHECK(event(TEST_PHYSICAL_BUTTON,CONTEXT_WPS)==ACTION_NONE);
+    CHECK(event(TEST_PHYSICAL_BUTTON|BUTTON_REL,CONTEXT_WPS)==ACTION_WPS_VOLUP);
+    CHECK(volume_steps==0); /* Playback consumes its own action, exactly once. */
+#endif
+    return 0;
+}
 int main(int argc, char **argv)
 {
     int result = argc != 2 ? 2 : !strcmp(argv[1], "dispatch") ? dispatch_cases() :
         !strcmp(argv[1], "lock") ? lock_cases() : !strcmp(argv[1], "legacy") ? legacy_cases() :
         !strcmp(argv[1], "poll") ? poll_cases() :
         !strcmp(argv[1], "physical-accessibility") ? physical_accessibility_cases() :
-        !strcmp(argv[1], "gesture-lock") ? gesture_lock_cases() : 2;
+        !strcmp(argv[1], "gesture-lock") ? gesture_lock_cases() :
+        !strcmp(argv[1], "global-volume") ? global_volume_cases() : 2;
     if (!result) {
         printf("{\"checks\":%d,\"mock_state\":", checks);
         print_action_mock_snapshot();
@@ -1126,6 +1161,9 @@ def action_harness(inputs, variant="touch", mutation=None):
                "no-touch": "#define HAVE_ESPEAK\n",
                "clipplus": "#define HAVE_ESPEAK\n",
                "clipzip": "#define HAVE_ESPEAK\n"}[variant]
+    defines += "#define HAVE_VOLUME_IN_LIST\n"
+    if "#define HAVE_ESPEAK\n" in defines:
+        defines += "#define HAVE_GLOBAL_ACCESSIBILITY_VOLUME\n"
     action = inputs["apps/action.c"]
     if mutation == "locked-touch":
         worker = function(action, "get_action_worker")
@@ -1148,7 +1186,7 @@ def action_harness(inputs, variant="touch", mutation=None):
         "get_action_touchscreen", "action_update_touch_lock", "do_key_lock", "autosoftlock_timeout",
         "do_auto_softlock", "do_softlock",
         "update_action_last", "init_act_cur", "do_backlight", "get_action_worker",
-        "get_action", "get_custom_action",
+        "do_global_volume", "get_action", "get_custom_action",
     )
     button_target = (f"firmware/target/arm/as3525/sansa-{variant}/button-target.h"
                      if variant in ("clipplus", "clipzip") else
@@ -1156,6 +1194,9 @@ def action_harness(inputs, variant="touch", mutation=None):
     text = (COMMON + defines + header_sources(inputs, button_target=button_target)
             + action[start:end] + ACTION_MOCKS)
     for name in names:
+        if name == "do_global_volume":
+            text += "#ifdef HAVE_GLOBAL_ACCESSIBILITY_VOLUME\n" + function(action, name) + "#endif\n"
+            continue
         if name == "action_poll_button":
             text += "#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK) && !defined(HAS_BUTTON_HOLD) && !defined(BOOTLOADER)\n"
             text += function(action, "accessibility_physical_button")
@@ -1163,7 +1204,7 @@ def action_harness(inputs, variant="touch", mutation=None):
         if name == "get_action_worker":
             text += "#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK) && !defined(HAS_BUTTON_HOLD) && !defined(BOOTLOADER)\n"
             text += function(action, "accessibility_handle_touch_wake") + "#endif\n"
-            text += "#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)\n"
+            text += "#ifdef HAVE_ESPEAK\n"
             text += function(action, "accessibility_finish_button") + "#endif\n"
         text += function(action, name)
     text += "#ifdef HAVE_TOUCHSCREEN\n" + function(action, "action_get_touch_event") + "#endif\n"
@@ -1385,12 +1426,18 @@ class AccessibilityIntegrationTests(unittest.TestCase):
                     with self.subTest(variant=variant, mode=mode, scenario=scenario):
                         self.compiled_case("action", mode, scenario, variant=variant)
 
-    def test_sansa_real_button_headers_have_no_manager_dependency(self):
+    def test_sansa_real_button_headers_preserve_native_dispatch(self):
         for variant in ("clipplus", "clipzip"):
             for mode in ("c99", "c11", "ubsan"):
                 for scenario in ("dispatch", "legacy", "poll"):
                     with self.subTest(variant=variant, mode=mode, scenario=scenario):
                         self.compiled_case("action", mode, scenario, variant=variant)
+
+    def test_explicit_mapped_volume_works_outside_lists_and_preserves_playback_volume(self):
+        for variant in ("touch", "no-touch", "clipplus", "clipzip"):
+            for mode in ("c99", "c11", "ubsan"):
+                with self.subTest(variant=variant, mode=mode):
+                    self.compiled_case("action", mode, "global-volume", variant=variant)
 
     def test_real_list_focus_title_and_duplicate_suppression(self):
         for mode in ("c99", "c11", "ubsan"):
@@ -1489,7 +1536,9 @@ class AccessibilityIntegrationTests(unittest.TestCase):
                     completed = subprocess.run(command, input=without_includes(self.inputs[path]),
                                                capture_output=True, text=True, timeout=30)
                     self.assertEqual(completed.returncode, 0, completed.stderr)
-                    active = {"HAVE_ESPEAK", "HAVE_TOUCHSCREEN"}.issubset(defines)
+                    active = ("HAVE_ESPEAK" in defines if path in
+                              ("apps/SOURCES", "apps/action.c", "apps/settings.c", "apps/menus/settings_menu.c")
+                              else {"HAVE_ESPEAK", "HAVE_TOUCHSCREEN"}.issubset(defines))
                     token = (r'accessibility(?:_gesture)?\.c' if path == "apps/SOURCES"
                              else r'\baccessibility_(?!(?:screen|shortcut|display)_)\w+\b')
                     self.assertEqual(bool(re.search(token, completed.stdout)), active)

@@ -75,7 +75,7 @@ struct accessibility_button_event accessibility_buttons_process(
                 (enum accessibility_button_slot)(state->clicks - 1), false);
         return event;
     }
-    if (button >= ACCESSIBILITY_BUTTON_COUNT || maximum_clicks < 1 ||
+    if (button > UINT8_MAX || maximum_clicks < 1 ||
         maximum_clicks > 3 || input > ACCESSIBILITY_BUTTON_REPEAT)
     {
         accessibility_buttons_reset(state);

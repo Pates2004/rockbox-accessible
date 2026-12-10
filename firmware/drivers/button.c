@@ -54,6 +54,37 @@
 
 static long lastbtn;   /* Last valid button status */
 static long last_read; /* Last button status, for debouncing/filtering */
+#ifdef HAVE_BUTTON_AUXILIARY
+static unsigned int auxiliary_posted;
+static unsigned long auxiliary_next_repeat[BUTTON_AUXILIARY_COUNT];
+
+static void button_auxiliary_tick(void)
+{
+    unsigned int current = button_read_auxiliary();
+    const unsigned long now = (unsigned long)current_tick;
+    for (unsigned int index = 0; index < BUTTON_AUXILIARY_COUNT; ++index)
+    {
+        unsigned int mask = 1u << index;
+        bool pressed = (current & mask) != 0;
+        if ((current ^ auxiliary_posted) & mask)
+        {
+            int event = BUTTON_AUXILIARY(index) | (pressed ? 0 : BUTTON_REL);
+            if (!button_queue_full() && button_queue_try_post(event, 0))
+            {
+                auxiliary_posted ^= mask;
+                auxiliary_next_repeat[index] = now + MAX(1, HZ / 10);
+            }
+        }
+        /* Unsigned subtraction keeps deadlines defined across tick wrap. */
+        else if (pressed && now - auxiliary_next_repeat[index] <= (~0UL >> 1))
+        {
+            if (!button_queue_full())
+                button_queue_try_post(BUTTON_AUXILIARY(index) | BUTTON_REPEAT, 0);
+            auxiliary_next_repeat[index] = now + MAX(1, HZ / 10);
+        }
+    }
+}
+#endif
 static bool flipped;  /* buttons can be flipped to match the LCD flip */
 
 #ifdef HAVE_BACKLIGHT /* Filter first keypress function pointer */
@@ -433,6 +464,11 @@ static void button_tick(void)
     lastbtn = btn & ~(BUTTON_REL | BUTTON_REPEAT);
 
     lastdata = data;
+#ifdef HAVE_BUTTON_AUXILIARY
+    /* Native keys get first use of the queue, so stick repeats cannot swallow
+     * a new D-pad/key press on a port with the normal anti-afterscroll filter. */
+    button_auxiliary_tick();
+#endif
 }
 
 void button_init(void)
@@ -440,6 +476,11 @@ void button_init(void)
     int temp;
     /* Init used objects first */
     button_queue_init();
+#ifdef HAVE_BUTTON_AUXILIARY
+    auxiliary_posted = 0;
+    for (unsigned int index = 0; index < BUTTON_AUXILIARY_COUNT; ++index)
+        auxiliary_next_repeat[index] = 0;
+#endif
 
     /* hardware inits */
     button_init_device();

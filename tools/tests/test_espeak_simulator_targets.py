@@ -199,7 +199,7 @@ class SimulatorTargetTests(unittest.TestCase):
         self.assertEqual(manifest['engine_revision'], builder.ENGINE_REVISION)
         self.assertEqual(manifest['espeak_data_provenance'], self.provenance)
         self.assertGreaterEqual(self.data_validation.call_count, 3)
-        self.assertEqual(manifest['plugin_abi'], 0xe007)
+        self.assertEqual(manifest['plugin_abi'], 0xe008)
         self.assertEqual(manifest['windows_system_imports'], ['KERNEL32.dll', 'USER32.dll'] if windows else [])
         self.assertEqual(validator.validate_clean_profile(release, manifest)['tts rate'], '175')
         expected = {name: digest for name, digest in validator.inventory(release).items() if name != 'manifest.json'}
@@ -586,7 +586,7 @@ class WindowsValidatorTargetTests(unittest.TestCase):
 
     def test_target_ids_and_module_abis_for_both_targets(self):
         for target, model in (('sansaclipplus', 66), ('sansaclipzip', 68)):
-            for suffix, magic, abi in (('.rock', 0x526f634b, 0xe007), ('.ovl', 0x526f634b, 1),
+            for suffix, magic, abi in (('.rock', 0x526f634b, 0xe008), ('.ovl', 0x526f634b, 1),
                                        ('.codec', 0x52434f44, 50), ('.codec', 0x52454e43, 50)):
                 with self.subTest(target=target, suffix=suffix, magic=magic):
                     module = Path('fixture' + suffix)
@@ -598,7 +598,7 @@ class WindowsValidatorTargetTests(unittest.TestCase):
 
     def test_firmware_model_number_is_not_clipzip_module_target_id(self):
         with self.assertRaisesRegex(AssertionError, 'Wrong target or ABI'):
-            validator.validate_module_identity((0x526f634b, 79, 0xe007), Path('fixture.rock'), 'sansaclipzip')
+            validator.validate_module_identity((0x526f634b, 79, 0xe008), Path('fixture.rock'), 'sansaclipzip')
 
     def test_previous_plugin_apis_are_rejected_for_every_target(self):
         for target, configuration in validator.TARGETS.items():

@@ -37,7 +37,7 @@ EOF
 while(my $line = <STDIN>)
 {
     chomp($line);
-    if($line =~ /^#define (BUTTON_[^\s]+) (.+)$/)
+    if($line =~ /^#define (BUTTON_[A-Za-z0-9_]+)\s+(.+)$/)
     {
         printf "{\"%s\", %s},\n", $1, $2;
     }
@@ -56,7 +56,7 @@ int main(void)
     printf("-- It is automatically generated of button.h \%s\\n", "$svnrev");
     printf("rb.buttons = {\\n");
     for(i=0; i<sizeof(buttons)/sizeof(struct button); i++)
-        printf("\\t\%s = \%ld,\\n", buttons[i].name, buttons[i].value);
+        printf("\\t\%s = \%lu,\\n", buttons[i].name, buttons[i].value);
     printf("}\\n");
 
     return 0;

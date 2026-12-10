@@ -19,5 +19,16 @@ struct button_map bm[] = {
     {SDLK_c, 0, 0, 0, "R2 / exit with Start, lock with L2"},
     {SDLK_PLUS, 0, 0, 0, "Volume up"},
     {SDLK_MINUS, 0, 0, 0, "Volume down"},
+    {SDLK_F1, 0, 0, 0, "Left stick up (unassigned)"},
+    {SDLK_F2, 0, 0, 0, "Left stick down (unassigned)"},
+    {SDLK_F3, 0, 0, 0, "Left stick left (unassigned)"},
+    {SDLK_F4, 0, 0, 0, "Left stick right (unassigned)"},
+    {SDLK_F5, 0, 0, 0, "Left stick click (unassigned)"},
+    {SDLK_F6, 0, 0, 0, "Right stick up (unassigned)"},
+    {SDLK_F7, 0, 0, 0, "Right stick down (unassigned)"},
+    {SDLK_F8, 0, 0, 0, "Right stick left (unassigned)"},
+    {SDLK_F9, 0, 0, 0, "Right stick right (unassigned)"},
+    {SDLK_F10, 0, 0, 0, "Right stick click (unassigned)"},
+    {SDLK_F11, 0, 0, 0, "Function / Guide (unassigned)"},
     {0, 0, 0, 0, ""}
 };

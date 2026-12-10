@@ -5,8 +5,43 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 #include <SDL.h>
+#include <stdlib.h>
 #include "config.h"
 #include "button.h"
+
+static SDL_atomic_t keyboard_auxiliary;
+static SDL_atomic_t controller_auxiliary;
+
+bool rg35xxh_controller_key(int key, bool pressed)
+{
+    /* F1..F5: left up/down/left/right/click. F6..F10: right equivalents.
+     * F11 represents the controller's separate Function/Guide button. */
+    int index;
+    if (key >= SDLK_F1 && key <= SDLK_F10)
+        index = RG35XXH_AUX_LEFT_UP + key - SDLK_F1;
+    else if (key == SDLK_F11)
+        index = RG35XXH_AUX_GUIDE;
+    else
+        return false;
+    int before, after;
+    do
+    {
+        before = SDL_AtomicGet(&keyboard_auxiliary);
+        after = pressed ? before | (1 << index) : before & ~(1 << index);
+    } while (!SDL_AtomicCAS(&keyboard_auxiliary, before, after));
+    return true;
+}
+
+void rg35xxh_controller_release_keys(void)
+{
+    SDL_AtomicSet(&keyboard_auxiliary, 0);
+}
+
+unsigned int button_read_auxiliary(void)
+{
+    return (unsigned int)(SDL_AtomicGet(&keyboard_auxiliary) |
+                          SDL_AtomicGet(&controller_auxiliary));
+}
 
 int key_to_button(int key)
 {
@@ -38,6 +73,21 @@ int key_to_button(int key)
 #ifndef SIMULATOR
 static SDL_GameController *controller;
 static SDL_atomic_t controller_state;
+static int left_direction, right_direction;
+
+static int analog_direction(int x, int y, int previous)
+{
+    const int press = 16000, release = 12000, diagonal_margin = 3000;
+    int ax = abs(x), ay = abs(y);
+    if ((previous == 1 && y <= -release && ay + diagonal_margin >= ax) ||
+        (previous == 2 && y >= release && ay + diagonal_margin >= ax) ||
+        (previous == 3 && x <= -release && ax + diagonal_margin >= ay) ||
+        (previous == 4 && x >= release && ax + diagonal_margin >= ay))
+        return previous;
+    if (ax < press && ay < press)
+        return 0;
+    return ax > ay ? (x < 0 ? 3 : 4) : (y < 0 ? 1 : 2);
+}
 
 static void open_controller(void)
 {
@@ -48,6 +98,7 @@ static void open_controller(void)
 
 void rg35xxh_controller_init(void)
 {
+    rg35xxh_controller_release_keys();
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     if (!SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER)) open_controller();
 }
@@ -59,6 +110,8 @@ void rg35xxh_controller_event(const SDL_Event *event)
     {
         SDL_GameControllerClose(controller); controller = NULL;
         SDL_AtomicSet(&controller_state, 0);
+        SDL_AtomicSet(&controller_auxiliary, 0);
+        left_direction = right_direction = 0;
     }
     if (event->type == SDL_CONTROLLERDEVICEADDED || event->type == SDL_CONTROLLERDEVICEREMOVED) open_controller();
     if (!controller) return;
@@ -66,7 +119,7 @@ void rg35xxh_controller_event(const SDL_Event *event)
     static const struct { SDL_GameControllerButton button; int mask; } map[] = {
         {SDL_CONTROLLER_BUTTON_A, BUTTON_A}, {SDL_CONTROLLER_BUTTON_B, BUTTON_B},
         {SDL_CONTROLLER_BUTTON_X, BUTTON_X}, {SDL_CONTROLLER_BUTTON_Y, BUTTON_Y},
-        {SDL_CONTROLLER_BUTTON_BACK, BUTTON_SELECT}, {SDL_CONTROLLER_BUTTON_GUIDE, BUTTON_SELECT},
+        {SDL_CONTROLLER_BUTTON_BACK, BUTTON_SELECT},
         {SDL_CONTROLLER_BUTTON_START, BUTTON_START},
         {SDL_CONTROLLER_BUTTON_LEFTSHOULDER, BUTTON_L}, {SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, BUTTON_R},
         {SDL_CONTROLLER_BUTTON_DPAD_UP, BUTTON_UP}, {SDL_CONTROLLER_BUTTON_DPAD_DOWN, BUTTON_DOWN},
@@ -74,15 +127,27 @@ void rg35xxh_controller_event(const SDL_Event *event)
     };
     for (size_t i = 0; i < sizeof(map) / sizeof(map[0]); ++i)
         if (SDL_GameControllerGetButton(controller, map[i].button)) bits |= map[i].mask;
-    int x = SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_LEFTX);
-    int y = SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_LEFTY);
-    if (x < -16000) bits |= BUTTON_LEFT;
-    if (x > 16000) bits |= BUTTON_RIGHT;
-    if (y < -16000) bits |= BUTTON_UP;
-    if (y > 16000) bits |= BUTTON_DOWN;
+    left_direction = analog_direction(
+        SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_LEFTX),
+        SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_LEFTY), left_direction);
+    right_direction = analog_direction(
+        SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_RIGHTX),
+        SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_RIGHTY), right_direction);
+    unsigned int auxiliary = 0;
+    if (left_direction)
+        auxiliary |= 1u << (RG35XXH_AUX_LEFT_UP + left_direction - 1);
+    if (right_direction)
+        auxiliary |= 1u << (RG35XXH_AUX_RIGHT_UP + right_direction - 1);
+    if (SDL_GameControllerGetButton(controller, SDL_CONTROLLER_BUTTON_LEFTSTICK))
+        auxiliary |= 1u << RG35XXH_AUX_LEFT_CLICK;
+    if (SDL_GameControllerGetButton(controller, SDL_CONTROLLER_BUTTON_RIGHTSTICK))
+        auxiliary |= 1u << RG35XXH_AUX_RIGHT_CLICK;
+    if (SDL_GameControllerGetButton(controller, SDL_CONTROLLER_BUTTON_GUIDE))
+        auxiliary |= 1u << RG35XXH_AUX_GUIDE;
     if (SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 16000) bits |= BUTTON_L2;
     if (SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 16000) bits |= BUTTON_R2;
     SDL_AtomicSet(&controller_state, bits);
+    SDL_AtomicSet(&controller_auxiliary, auxiliary);
 }
 int rg35xxh_controller_buttons(void) { return SDL_AtomicGet(&controller_state); }
 void rg35xxh_controller_close(void)
@@ -90,10 +155,13 @@ void rg35xxh_controller_close(void)
     if (controller) SDL_GameControllerClose(controller);
     controller = NULL;
     SDL_AtomicSet(&controller_state, 0);
+    SDL_AtomicSet(&controller_auxiliary, 0);
+    rg35xxh_controller_release_keys();
+    left_direction = right_direction = 0;
 }
 #else
-void rg35xxh_controller_init(void) {}
+void rg35xxh_controller_init(void) { rg35xxh_controller_release_keys(); }
 void rg35xxh_controller_event(const SDL_Event *event) { (void)event; }
 int rg35xxh_controller_buttons(void) { return 0; }
-void rg35xxh_controller_close(void) {}
+void rg35xxh_controller_close(void) { rg35xxh_controller_release_keys(); }
 #endif

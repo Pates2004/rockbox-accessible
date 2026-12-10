@@ -620,7 +620,7 @@ def build_runtime(build, flags=(), compiler="gcc", hosted=False):
             content = content.replace("#define CONFIG_PLATFORM 0", "#define CONFIG_PLATFORM 8")
         (mocks / name).write_text(content, encoding="utf-8")
     (build / "mock_rockbox.c").write_text(MOCK_SOURCE, encoding="utf-8")
-    sources = [NATIVE / "native_runtime.c", NATIVE / "native_text.c",
+    sources = [NATIVE / "native_runtime.c", NATIVE / "native_text.c", NATIVE / "native_guard.c",
                ROOT / "lib/tlsf/src/tlsf.c", ROOT / "lib/utf8proc/utf8proc.c",
                build / "mock_rockbox.c"]
     objects = []

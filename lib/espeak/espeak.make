@@ -13,7 +13,8 @@ ESPEAK_OBJECTS := $(ESPEAK_BUILD)/rb_espeak.o \
     $(addprefix $(ESPEAK_BUILD)/engine/,$(addsuffix .o,$(ESPEAK_ENGINE_NAMES)))
 ESPEAK_LIB := $(BUILDDIR)/lib/libespeak.a
 ifeq ($(APP_TYPE),)
-ESPEAK_CXXFLAGS ?= -Os -g
+# Honor the compiler-probed native size mode instead of overriding -Oz with -Os.
+ESPEAK_CXXFLAGS ?= $(if $(filter -Oz,$(GCCOPTS)),-Oz,-Os) -g
 else
 ESPEAK_CXXFLAGS ?= -O2 -g
 endif
@@ -49,7 +50,8 @@ ESPEAK_HOST_FLAGS := $(ESPEAK_PLATFORM_FLAGS) -std=c++11 \
     -nostdinc++ -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit \
     -I$(ESPEAK_DIR) -I$(ESPEAK_DIR)/engine \
     -DRB_ESPEAK_HAVE_SONIC=$(ESPEAK_SONIC)
-ESPEAK_OBJECTS += $(ESPEAK_BUILD)/native/native_runtime.o $(ESPEAK_BUILD)/native/native_text.o
+ESPEAK_OBJECTS += $(ESPEAK_BUILD)/native/native_runtime.o $(ESPEAK_BUILD)/native/native_text.o \
+    $(ESPEAK_BUILD)/native/native_guard.o
 CORE_LIBS += $(TLSFLIB)
 CORE_LDOPTS += -Wl,--start-group $(call a2lnk,$(CORE_LIBS)) -lm -lgcc -Wl,--end-group
 endif

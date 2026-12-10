@@ -55,7 +55,7 @@ class AccessibilityInputTests(unittest.TestCase):
             "apps/accessibility.c", "apps/accessibility.h", "apps/accessibility_screen.c",
             "apps/accessibility_screen.h", "apps/accessibility_shortcut.h", "apps/accessibility_services.h",
             "apps/accessibility_gesture.c", "apps/accessibility_gesture.h",
-            "apps/accessibility_buttons.c", "apps/accessibility_buttons.h",
+            "apps/accessibility_buttons.c", "apps/accessibility_buttons.h", "apps/accessibility_button_map.h", "apps/accessibility_button_editor.h", "apps/plugins/lib/accessibility_controls_ui.c", "firmware/export/button.h",
             "apps/action.h", "apps/root_menu.h", "apps/screens.c", "firmware/export/touchscreen.h",
             "tools/tests/test_tts_coverage.py",
             "tools/tests/test_accessibility_settings.py",
@@ -75,18 +75,21 @@ class AccessibilityInputTests(unittest.TestCase):
                             sources["apps/accessibility_screen.c"], re.MULTILINE | re.DOTALL)
         if battery is None:
             raise AssertionError("Missing actual battery helper")
-        labels = sorted(set(re.findall(r'\bLANG_[A-Z0-9_]+', sources["apps/accessibility.c"] + battery[0])))
+        labels = sorted(set(re.findall(r'\bLANG_[A-Z0-9_]+', sources["apps/accessibility.c"] + sources["apps/accessibility_button_map.h"] + sources["apps/plugins/lib/accessibility_controls_ui.c"] + battery[0])))
         language = "\n".join(f"#define {label} {index + 1000}" for index, label in enumerate(labels))
         harness = "#define HAVE_ESPEAK\n#define BUTTON_NONE 0\n#define HAVE_VOLUME_IN_LIST\n#define HAVE_TAGCACHE\n"
         harness += context_defines + "\n" + action_enums + "\n" + root_enum[0] + "\n"
         harness += core.PREAMBLE + "\n" + language + "\n"
         for name in ("firmware/export/touchscreen.h", "apps/accessibility_gesture.h",
-                     "apps/accessibility_buttons.h", "apps/accessibility.h",
+                     "apps/accessibility_buttons.h", "apps/accessibility_button_editor.h", "apps/accessibility.h",
                      "apps/accessibility_screen.h", "apps/accessibility_shortcut.h", "apps/accessibility_services.h"):
             harness += core.without_includes(sources[name]) + "\n"
         harness += battery[0] + "\n"
-        for name in ("apps/accessibility_gesture.c", "apps/accessibility_buttons.c", "apps/accessibility.c"):
+        auxiliary_macros = sources["firmware/export/button.h"].split("#define BUTTON_AUXILIARY_TAG", 1)[1].split("#define BUTTON_MULTIMEDIA_PLAYPAUSE", 1)[0]
+        harness += "\n#define BUTTON_AUXILIARY_TAG" + auxiliary_macros + "\n"
+        for name in ("apps/accessibility_gesture.c", "apps/accessibility_buttons.c", "apps/accessibility_button_map.h", "apps/accessibility.c"):
             harness += core.without_includes(sources[name]) + "\n"
+        harness += core.editor_ui_fixture(sources)
         harness += core.WRAPPERS + "\n" + sources[str(FIXTURE.relative_to(ROOT)).replace("\\", "/")]
         harness += "\nint input_button_pending(void) { return accessibility_buttons_waiting(); }\n"
         harness += "int input_context_valid(void) { return physical_context_valid; }\n"
@@ -113,7 +116,7 @@ int input_time_consume(int button, int cursorpos)
         harness += "\n(void)done; (void)usb; return cursorpos;\n}\n"
         names = sorted(set(re.findall(r'\b(?:ACTION_[A-Z0-9_]+|CONTEXT_[A-Z0-9_]+|'
                                      r'ACCESSIBILITY_ACTION_[A-Z0-9_]+|TOUCHEVENT_[A-Z0-9_]+)\b',
-                                     sources["apps/accessibility.c"])) | set(labels) |
+                                     (sources["apps/accessibility.c"] + sources["apps/accessibility_button_editor.h"] + sources["apps/plugins/lib/accessibility_controls_ui.c"]))) | set(labels) |
                        {"GO_TO_FILEBROWSER", "GO_TO_DBBROWSER", "GO_TO_WPS", "GO_TO_MAINMENU",
                         "GO_TO_PLAYLISTS_SCREEN", "GO_TO_PREVIOUS"})
         harness += "\n" + "\n".join(f"int constant_{name}(void) {{ return {name}; }}" for name in names)

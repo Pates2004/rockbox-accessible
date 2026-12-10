@@ -41,6 +41,8 @@ def main():
     parser.add_argument("data_parent", type=Path)
     parser.add_argument("--sanitize", choices=("none", "undefined", "address"), default="none")
     parser.add_argument("--runtime", choices=("native", "hosted"), default="native")
+    parser.add_argument("--engine-optimize", choices=("O2", "Os", "Oz"), default="O2",
+                        help="Engine optimization to compare with the independent O2 host backend")
     parser.add_argument("--workspace", type=Path)
     arguments = parser.parse_args()
     local_patches = check_dependency(ESPEAK, arguments.data_parent.resolve())
@@ -72,7 +74,7 @@ def main():
         compiler = "gcc" if source.suffix == ".c" else "g++"
         language_flags = ["-std=c11"] if compiler == "gcc" else [
             "-std=c++11", "-nostdinc++", "-fno-exceptions", "-fno-rtti", "-fno-threadsafe-statics"]
-        execute([compiler, "-O2", "-g", "-ffunction-sections", "-fdata-sections",
+        execute([compiler, "-" + arguments.engine_optimize, "-g", "-ffunction-sections", "-fdata-sections",
                  "-DRB_ESPEAK_NATIVE=1", "-DRB_ESPEAK_HAVE_SONIC=1",
                  "-I" + str(ESPEAK / "native/include"), "-I" + str(ESPEAK),
                  *language_flags, *flags, "-c", source, "-o", destination],
@@ -168,6 +170,8 @@ def main():
            for name, digest in fingerprints.items()):
         raise RuntimeError("Native integration sources changed during validation")
     report = {"passed": True, "sanitize": arguments.sanitize, "runtime": arguments.runtime,
+              "native_engine_optimization": arguments.engine_optimize,
+              "reference_engine_optimization": "O2",
               "source_sha256": fingerprints,
               "matching_host_pcm_cases": len(actual_pcm),
               "ownership_failure_regressions": 6, "ownership_cancellation_cycles": 96,

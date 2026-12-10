@@ -26,6 +26,18 @@
 #define RC_BUTTON_PREVSONG 0x00020000
 #define RC_BUTTON_NEXTSONG 0x00040000
 #define BUTTON_MAIN   0x0007ffff
+#define RG35XXH_AUX_GUIDE 0
+#define RG35XXH_AUX_LEFT_UP 1
+#define RG35XXH_AUX_LEFT_DOWN 2
+#define RG35XXH_AUX_LEFT_LEFT 3
+#define RG35XXH_AUX_LEFT_RIGHT 4
+#define RG35XXH_AUX_LEFT_CLICK 5
+#define RG35XXH_AUX_RIGHT_UP 6
+#define RG35XXH_AUX_RIGHT_DOWN 7
+#define RG35XXH_AUX_RIGHT_LEFT 8
+#define RG35XXH_AUX_RIGHT_RIGHT 9
+#define RG35XXH_AUX_RIGHT_CLICK 10
+#define BUTTON_AUXILIARY_COUNT 11
 /* The console's physical Power key belongs to the OS. Triple Select is the
  * application accessibility gesture; do not intercept system power-off. */
 #define BUTTON_POWER BUTTON_SELECT
@@ -38,4 +50,6 @@ void rg35xxh_controller_init(void);
 void rg35xxh_controller_event(const union SDL_Event *event);
 int rg35xxh_controller_buttons(void);
 void rg35xxh_controller_close(void);
+bool rg35xxh_controller_key(int key, bool pressed);
+void rg35xxh_controller_release_keys(void);
 #endif

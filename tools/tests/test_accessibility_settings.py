@@ -37,6 +37,7 @@ PREAMBLE = r"""
 #include <fcntl.h>
 #define HAVE_TOUCHSCREEN
 #define HAVE_ESPEAK
+#define MODEL_NUMBER 124
 #ifndef ACCESSIBILITY_SETTINGS_NO_CURTAIN
 #define HAVE_SCREEN_CURTAIN
 #endif
@@ -433,9 +434,12 @@ bool set_int(const unsigned char *title, const char *unit, int voice_unit,
     *(int *)value = option_choice;
     return false;
 }
+static int fixture_controls_ui(void);
 static int plugin_load(const char *path, const void *parameter)
 {
     (void)parameter;
+    if (!strcmp(path, PLUGIN_APPS_DIR "/accessibility_controls.rock"))
+        return fixture_controls_ui();
     ++plugin_calls;
     snprintf(plugin_path, sizeof(plugin_path), "%s", path);
     return browse_result == MENU_ATTACHED_USB ? PLUGIN_USB_CONNECTED : 0;
@@ -502,7 +506,7 @@ void probe_reset(void)
     option_choice = 0;
     option_count = option_initial_choice = 0;
     memset(option_voice_ids, 0, sizeof(option_voice_ids));
-    physical_context_valid = launch_pending = launch_running = physical_repeat = false;
+    physical_context_valid = launch_pending = launch_running = button_editor_running = physical_repeat = false;
     editing_launch = false;
     gesture_clicks = shutdown_calls = launcher_calls = 0;
     curtain_active = false;
@@ -514,9 +518,9 @@ void probe_reset(void)
     typing_feedback_probe = false;
 #ifdef HIBY_R1
     curtain_release_mask = 0;
+#endif
     physical_contact = physical_blocked = 0;
     physical_locked = false;
-#endif
     battery_value = 63;
     spoken_value = -1;
     battery_reads = value_calls = value_unit = 0;
@@ -637,6 +641,7 @@ const char *probe_touch_row(int selected)
 void probe_button_root_speak(int selected)
 {
 #ifdef HIBY_R1
+    editor = accessibility_button_editor_get();
     button_root_speak(selected, NULL);
 #else
     (void)selected;
@@ -646,6 +651,7 @@ const char *probe_profile_row(int button, int slot, int context)
 {
     static char row[512];
 #ifdef HIBY_R1
+    editor = accessibility_button_editor_get();
     button_get_name(button * ACCESSIBILITY_BUTTON_SLOT_COUNT + slot,
         (void *)(intptr_t)context, row, sizeof(row));
     button_speak(button * ACCESSIBILITY_BUTTON_SLOT_COUNT + slot, (void *)(intptr_t)context);
@@ -727,6 +733,7 @@ const char *probe_row(int button, int slot)
 #ifdef HIBY_R1
     else
     {
+        editor = accessibility_button_editor_get();
         button_get_name(button * 4 + slot, NULL, row, sizeof(row));
         button_speak(button * 4 + slot, NULL);
     }
@@ -737,6 +744,7 @@ const char *probe_guide_row(int selected, int context)
 {
     static char row[512];
 #ifdef HIBY_R1
+    editor = accessibility_button_editor_get();
     button_guide_name(selected, (void *)(intptr_t)context, row, sizeof(row));
     button_guide_speak(selected, (void *)(intptr_t)context);
 #else
@@ -851,6 +859,18 @@ def default_config(enabled=1, replacements=None, legacy=False, buttons=None, cli
     return header.encode()
 
 
+def editor_ui_fixture(sources):
+    return ("\n#undef ACCESSIBILITY_BUTTON_COUNT\n" +
+            without_includes(sources["apps/plugins/lib/accessibility_controls_ui.c"]) +
+            "\n#define ACCESSIBILITY_BUTTON_COUNT ((int)(sizeof(physical_controls) / sizeof(physical_controls[0])) - 1)\n" + r"""
+static int fixture_controls_ui(void)
+{
+    int result = accessibility_controls_ui(accessibility_button_editor_get());
+    return result == MENU_ATTACHED_USB ? PLUGIN_USB_CONNECTED : 0;
+}
+""")
+
+
 class AccessibilitySettingsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -865,7 +885,7 @@ class AccessibilitySettingsTests(unittest.TestCase):
         paths = ["apps/accessibility.c", "apps/accessibility.h", "apps/accessibility_screen.h",
                  "apps/accessibility_screen.c", "apps/accessibility_gesture.c",
                  "apps/accessibility_gesture.h", "apps/accessibility_buttons.c",
-                 "apps/accessibility_buttons.h", "apps/accessibility_shortcut.h", "apps/accessibility_services.h",
+                 "apps/accessibility_buttons.h", "apps/accessibility_button_map.h", "apps/accessibility_button_editor.h", "apps/plugins/lib/accessibility_controls_ui.c", "firmware/export/button.h", "apps/accessibility_shortcut.h", "apps/accessibility_services.h",
                  "apps/action.h", "apps/root_menu.h",
                  "apps/lang/english.lang", "apps/lang/polski.lang",
                  "firmware/export/touchscreen.h", "tools/tests/test_accessibility_settings.py",
@@ -885,9 +905,32 @@ class AccessibilitySettingsTests(unittest.TestCase):
         if battery_helper is None:
             raise AssertionError("Expected the shared accessibility_speak_battery definition")
         labels = sorted(set(re.findall(r'\bLANG_[A-Z0-9_]+',
-                                       sources["apps/accessibility.c"] + battery_helper[0])))
+                                       sources["apps/accessibility.c"] + sources["apps/accessibility_button_map.h"] + sources["apps/plugins/lib/accessibility_controls_ui.c"] + battery_helper[0])))
         language = "\n".join(f"#define {label} {index + 1000}" for index, label in enumerate(labels))
         harness = "#define HAVE_ESPEAK\n#define BUTTON_NONE 0\n#define HAVE_VOLUME_IN_LIST\n" + defines + "\n" + enums + "\n" + root_enum[0] + "\n" + PREAMBLE + "\n" + language + "\n"
+        portable_target = os.environ.get("ACCESSIBILITY_SETTINGS_PORTABLE")
+        if portable_target:
+            if portable_target not in ("rg35xxh", "clipzip", "clipzip-alias", "clipzip-no-list-volume"):
+                raise AssertionError("Unknown portable fixture target")
+            target_path = ("firmware/target/hosted/sdl/rg35xxh/button-target.h" if portable_target == "rg35xxh"
+                           else "firmware/target/arm/as3525/sansa-clipzip/button-target.h")
+            config_path = ("firmware/export/config/rg35xxh.h" if portable_target == "rg35xxh"
+                           else "firmware/export/config/sansaclipzip.h")
+            source_bytes[target_path] = (ROOT / target_path).read_bytes()
+            source_bytes[config_path] = (ROOT / config_path).read_bytes()
+            for name in ("HIBY_R1", "HAVE_TOUCHSCREEN", "MODEL_NUMBER", "BUTTON_POWER", "BUTTON_PLAY",
+                         "BUTTON_NEXT", "BUTTON_VOL_UP", "BUTTON_VOL_DOWN", "BUTTON_MAIN"):
+                harness += f"\n#undef {name}\n"
+            harness += ("#define RG35XXH\n" if portable_target == "rg35xxh" else "#define SANSA_CLIPZIP\n")
+            harness += re.search(r'^#define MODEL_NUMBER[^\n]+', source_bytes[config_path].decode("utf-8"), re.M)[0] + "\n"
+            harness += source_bytes[target_path].decode("utf-8")
+            if portable_target == "clipzip-alias":
+                harness += "\n#define BUTTON_MENU BUTTON_HOME\n"
+            if portable_target == "clipzip-no-list-volume":
+                harness = harness.replace("#define HAVE_VOLUME_IN_LIST\n", "")
+            # config.h exposes the curtain only on HiBy R1.
+            harness += "\n#undef HAVE_SCREEN_CURTAIN\n"
+            harness = harness.replace("disk[4097], temporary[4097]", "disk[16385], temporary[16385]")
         harness += without_includes(sources["firmware/export/touchscreen.h"])
         harness += without_includes(sources["apps/accessibility_gesture.h"])
         harness += without_includes(sources["apps/accessibility_buttons.h"])
@@ -898,15 +941,75 @@ class AccessibilitySettingsTests(unittest.TestCase):
         harness += "\n" + battery_helper[0] + "\n"
         harness += without_includes(sources["apps/accessibility_gesture.c"])
         harness += without_includes(sources["apps/accessibility_buttons.c"])
+        auxiliary_macros = sources["firmware/export/button.h"].split("#define BUTTON_AUXILIARY_TAG", 1)[1].split("#define BUTTON_MULTIMEDIA_PLAYPAUSE", 1)[0]
+        harness += "\n#define BUTTON_AUXILIARY_TAG" + auxiliary_macros + "\n"
+        harness += without_includes(sources["apps/accessibility_button_editor.h"])
+        harness += without_includes(sources["apps/accessibility_button_map.h"])
         harness += without_includes(sources["apps/accessibility.c"])
+        harness += editor_ui_fixture(sources)
         harness += WRAPPERS
         harness += sources["tools/tests/fixtures/accessibility_input_fixture.c"]
+        if portable_target:
+            harness += r'''
+int portable_count(void) { return ACCESSIBILITY_BUTTON_COUNT; }
+int portable_key(int index) { return physical_controls[index].button; }
+int portable_rows(void) { editor = accessibility_button_editor_get(); return physical_visible_rows(); }
+int portable_override(int index, int context) { return accessibility_button_override(physical_controls[index].button, context); }
+int portable_slot(int index, int slot, int playback) { return (playback ? active_config.playback_buttons : active_config.buttons)[index][slot]; }
+void portable_assign(int index, int slot, int action, int playback)
+{ (playback ? active_config.playback_buttons : active_config.buttons)[index][slot] = action; accessibility_apply(); }
+int portable_reset(int playback)
+{ accessibility_default_buttons(playback ? active_config.playback_buttons : active_config.buttons); return accessibility_save(&active_config); }
+int portable_options(void) { return accessibility_selectable_actions(); }
+int portable_option(int index) { return accessibility_action_at(index); }
+int portable_profile(int playback)
+{ editor = accessibility_button_editor_get(); return accessibility_button_profile_menu(playback ? CONTEXT_WPS : CONTEXT_STD); }
+int portable_trial(int index, int slot, int action, int playback)
+{
+    struct accessibility_config candidate = active_config;
+    (playback ? candidate.playback_buttons : candidate.buttons)[index][slot] = action;
+    return accessibility_trial(&candidate);
+}
+int portable_module_contract(void)
+{
+    const struct accessibility_button_editor *service = accessibility_button_editor_get();
+    struct accessibility_button_editor bad = *service;
+    ++bad.version;
+    if (accessibility_controls_ui(NULL) || accessibility_controls_ui(&bad) || button_editor_running)
+        return 1;
+    bad = *service;
+    --bad.size;
+    if (accessibility_controls_ui(&bad) || button_editor_running)
+        return 2;
+    if (service->binding(CONTEXT_STD, service->control_count, 0).action != ACCESSIBILITY_ACTION_NONE)
+        return 3;
+    int before = writes;
+    service->apply(CONTEXT_STD, service->control_count, 0, ACCESSIBILITY_ACTION_OK);
+    service->apply(CONTEXT_STD, 0, ACCESSIBILITY_BUTTON_SLOT_COUNT, ACCESSIBILITY_ACTION_OK);
+    return writes != before ? 4 : 0;
+}
+int portable_deferred_launch(void)
+{
+    button_editor_running = true;
+    launch_pending = true;
+    pending_launch = ACCESSIBILITY_LAUNCH_PLUGIN_BASE;
+    strcpy(pending_launch_path, PLUGIN_APPS_DIR "/dice.rock");
+    int result = accessibility_process_pending(ACTION_NONE, CONTEXT_STD);
+    if (result != ACTION_STD_CANCEL || !launch_pending || plugin_calls)
+        return 1;
+    button_editor_session(false);
+    result = accessibility_process_pending(ACTION_NONE, CONTEXT_STD);
+    return result == ACTION_REDRAW && !launch_pending && plugin_calls == 1 ? 0 : 2;
+}
+'''
         names = sorted(set(re.findall(r'\b(?:ACTION_[A-Z0-9_]+|CONTEXT_[A-Z0-9_]+|'
                                      r'ACCESSIBILITY_ACTION_[A-Z0-9_]+|TOUCHEVENT_[A-Z0-9_]+)\b',
-                                     sources["apps/accessibility.c"])) | set(labels) | {"ACTION_WPS_STOPSEEK"})
+                                     (sources["apps/accessibility.c"] + sources["apps/accessibility_button_editor.h"] + sources["apps/plugins/lib/accessibility_controls_ui.c"]))) | set(labels) | {"ACTION_WPS_STOPSEEK"})
         names += ["GO_TO_FILEBROWSER", "GO_TO_WPS", "GO_TO_MAINMENU", "GO_TO_PLAYLISTS_SCREEN", "GO_TO_PREVIOUS"]
         if not NO_TAGCACHE:
             names.append("GO_TO_DBBROWSER")
+        if portable_target == "clipzip-no-list-volume":
+            names = [name for name in names if name not in ("ACTION_LIST_VOLUP", "ACTION_LIST_VOLDOWN")]
         harness += "\n".join(f"int constant_{name}(void) {{ return {name}; }}" for name in names)
         harness_path = cls.workspace / "manager.c"
         harness_path.write_text(harness, encoding="utf-8")
@@ -931,7 +1034,7 @@ class AccessibilitySettingsTests(unittest.TestCase):
                 content).hexdigest() for path, content in source_bytes.items()},
             "harness_sha256": hashlib.sha256(harness_path.read_bytes()).hexdigest(),
             "command": command, "returncode": result.returncode,
-            "screen_curtain": not NO_SCREEN_CURTAIN,
+            "screen_curtain": not NO_SCREEN_CURTAIN and not portable_target,
             "tagcache": not NO_TAGCACHE, "rtc": False,
             "unsigned_str": bool(os.environ.get("ACCESSIBILITY_SETTINGS_UNSIGNED_STR")),
             "host_os": os.name, "platform": sys.platform,
@@ -3083,7 +3186,9 @@ class AccessibilityCatalogTests(unittest.TestCase):
         source = without_includes((ROOT / "apps/accessibility.c").read_text(encoding="utf-8"))
         header = (ROOT / "apps/accessibility.h").read_text(encoding="utf-8")
         results = []
-        for defines in [[], ["HAVE_TOUCHSCREEN"], ["HAVE_ESPEAK"]]:
+        # HAVE_ESPEAK alone now enables the shared physical editor. Its active
+        # non-touch configuration is exercised by test_accessibility_portable.
+        for defines in [[], ["HAVE_TOUCHSCREEN"]]:
             name = "-".join(defines) or "neither"
             unit = workspace / f"{name}.c"
             unit.write_text("#define ACTION_NONE 0\n" + header + "\n" + source + r'''

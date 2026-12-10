@@ -784,7 +784,7 @@ def harness(inputs, variant):
         if name == "get_action_worker":
             text += "#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK) && !defined(HAS_BUTTON_HOLD) && !defined(BOOTLOADER)\n"
             text += function(action, "accessibility_handle_touch_wake") + "#endif\n"
-            text += "#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)\n"
+            text += "#if defined(HAVE_ESPEAK)\n"
             text += function(action, "accessibility_finish_button") + "#endif\n"
         if name in guarded:
             text += "#ifndef HAS_BUTTON_HOLD\n"

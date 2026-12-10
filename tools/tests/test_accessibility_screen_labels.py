@@ -202,7 +202,7 @@ class ScreenMenuTests(unittest.TestCase):
         self.assertNotRegex(settings_list, POLICY_FIELDS)
         self.assertNotIn("LANG_ACCESSIBILITY_SCREEN_", settings_list)
         self.assertRegex(read_source("apps/plugin.h"),
-                         r"#define\s+PLUGIN_API_VERSION\s+0xe007\b")
+                         r"#define\s+PLUGIN_API_VERSION\s+0xe008\b")
 
     def test_both_guides_cover_indices_shared_timer_and_migration(self):
         for path in ("docs/ACCESSIBILITY-SCREEN.md", "docs/ACCESSIBILITY-SCREEN-PL.md"):
@@ -300,7 +300,7 @@ class ScreenMenuPreprocessorTests(unittest.TestCase):
                 system = menu_block(source, "system_menu")
                 touch_settings = enabled["HAVE_ESPEAK"] and enabled["HAVE_TOUCHSCREEN"]
                 self.assertEqual("&touchscreen_menu" in system, touch_settings)
-                self.assertEqual("&accessibility_buttons_item" in system, touch_settings)
+                self.assertEqual("&accessibility_buttons_item" in system, enabled["HAVE_ESPEAK"])
                 self.assertEqual(source.count("&accessibility_shortcut_menu"), int(enabled["HAVE_ESPEAK"]))
 
 

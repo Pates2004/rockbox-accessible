@@ -2,7 +2,7 @@
 #include "accessibility.h"
 #include "action.h"
 
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
+#if defined(HAVE_ESPEAK)
 
 #include <stdint.h>
 #include <stdio.h>
@@ -35,6 +35,8 @@
 #include "tts.h"
 #include "tree.h"
 #include "yesno.h"
+#include "accessibility_button_map.h"
+#include "accessibility_button_editor.h"
 
 #define ACCESSIBILITY_FILE ROCKBOX_DIR "/accessibility.cfg"
 #define ACCESSIBILITY_TEMP ROCKBOX_DIR "/accessibility.cfg.tmp"
@@ -49,7 +51,8 @@
 #define ACCESSIBILITY_V3_HEADER "RBACCESSIBILITY:3\n"
 #define ACCESSIBILITY_V2_HEADER "RBACCESSIBILITY:2\n"
 #define ACCESSIBILITY_LEGACY_HEADER "RBACCESSIBILITY:1\n"
-#define ACCESSIBILITY_CONFIG_MAX 4096u
+#define ACCESSIBILITY_CONFIG_MAX (4096u + (ACCESSIBILITY_BUTTON_COUNT > 5 ? (ACCESSIBILITY_BUTTON_COUNT - 5) * 160u : 0u))
+#define ACCESSIBILITY_CONTROLS_HEADER "RBACCESSIBILITY:12\n"
 #define ACCESSIBILITY_LAUNCH_PATHS 4
 #define ACCESSIBILITY_LAUNCH_PLUGIN_BASE 4
 #define ACCESSIBILITY_LAUNCH_PLUGIN_LAST (ACCESSIBILITY_LAUNCH_PLUGIN_BASE + ACCESSIBILITY_LAUNCH_PATHS - 1)
@@ -72,38 +75,7 @@
 #define ACCESSIBILITY_EMPTY_TEMP ROCKBOX_DIR "/empty-feedback.cfg.tmp"
 #define ACCESSIBILITY_EMPTY_HEADER "RBEMPTY-FEEDBACK:1\nmode:"
 
-enum accessibility_action
-{
-    ACCESSIBILITY_ACTION_NONE,
-    ACCESSIBILITY_ACTION_UP,
-    ACCESSIBILITY_ACTION_DOWN,
-    ACCESSIBILITY_ACTION_LEFT,
-    ACCESSIBILITY_ACTION_RIGHT,
-    ACCESSIBILITY_ACTION_OK,
-    ACCESSIBILITY_ACTION_BACK,
-    ACCESSIBILITY_ACTION_HOME,
-    ACCESSIBILITY_ACTION_CONTEXT,
-    ACCESSIBILITY_ACTION_VOLUP,
-    ACCESSIBILITY_ACTION_VOLDOWN,
-    ACCESSIBILITY_ACTION_BATTERY,
-    ACCESSIBILITY_ACTION_LAUNCH,
-    ACCESSIBILITY_ACTION_SHUTDOWN,
-    ACCESSIBILITY_ACTION_LOCK,
-    ACCESSIBILITY_ACTION_CURTAIN,
-    ACCESSIBILITY_ACTION_TIME,
-    ACCESSIBILITY_ACTION_TOGGLE_ESPEAK,
-    ACCESSIBILITY_ACTION_TOGGLE_VOICE_FILES,
-    ACCESSIBILITY_ACTION_TOGGLE_TOUCH,
-    ACCESSIBILITY_ACTION_DATE,
-    ACCESSIBILITY_ACTION_SUMMARY,
-    ACCESSIBILITY_ACTION_FIRST,
-    ACCESSIBILITY_ACTION_LAST,
-    ACCESSIBILITY_ACTION_PAGE_FIRST,
-    ACCESSIBILITY_ACTION_PAGE_LAST,
-    ACCESSIBILITY_ACTION_SHORTCUT,
-    ACCESSIBILITY_ACTION_COUNT,
-    ACCESSIBILITY_ACTION_SYSTEM = ACCESSIBILITY_ACTION_COUNT
-};
+
 
 struct accessibility_config
 {
@@ -153,13 +125,12 @@ static bool trial_active;
 static uint32_t trial_deadline;
 static bool launch_pending;
 static bool launch_running;
+static bool button_editor_running;
 static bool physical_context_valid;
-#ifdef HIBY_R1
 static int physical_context;
 static bool physical_locked;
 static int physical_contact;
 static int physical_blocked;
-#endif
 static bool physical_repeat;
 static unsigned int pending_launch;
 static char pending_launch_path[MAX_PATH];
@@ -184,6 +155,21 @@ static void accessibility_default_gestures(uint8_t *mapping)
     mapping[ACCESSIBILITY_DOUBLE_HOLD_SLOT] = ACCESSIBILITY_ACTION_CONTEXT;
 }
 
+static void accessibility_default_buttons(
+    uint8_t mapping[ACCESSIBILITY_BUTTON_COUNT][ACCESSIBILITY_BUTTON_SLOT_COUNT])
+{
+    memset(mapping, ACCESSIBILITY_ACTION_SYSTEM,
+           ACCESSIBILITY_BUTTON_COUNT * ACCESSIBILITY_BUTTON_SLOT_COUNT);
+    for (unsigned int index = 0; index < ACCESSIBILITY_BUTTON_COUNT; ++index)
+    {
+        unsigned int flags = physical_controls[index].flags;
+        if (flags & ACCESSIBILITY_CONTROL_UNASSIGNED)
+            memset(mapping[index], ACCESSIBILITY_ACTION_NONE, ACCESSIBILITY_BUTTON_SLOT_COUNT);
+        if (flags & ACCESSIBILITY_CONTROL_SHORTCUT)
+            mapping[index][ACCESSIBILITY_BUTTON_TRIPLE] = ACCESSIBILITY_ACTION_SHORTCUT;
+    }
+}
+
 static void accessibility_defaults(struct accessibility_config *result)
 {
     memset(result, 0, sizeof(*result));
@@ -192,13 +178,9 @@ static void accessibility_defaults(struct accessibility_config *result)
     result->empty_semitones = -4;
     result->hold_ms = 700;
     result->touch_hold_ms = 900;
-    memset(result->buttons, ACCESSIBILITY_ACTION_SYSTEM, sizeof(result->buttons));
-    memset(result->playback_buttons, ACCESSIBILITY_ACTION_SYSTEM, sizeof(result->playback_buttons));
-#ifdef HIBY_R1
+    accessibility_default_buttons(result->buttons);
+    accessibility_default_buttons(result->playback_buttons);
     result->enabled = false;
-    result->buttons[0][ACCESSIBILITY_BUTTON_TRIPLE] = ACCESSIBILITY_ACTION_SHORTCUT;
-    result->playback_buttons[0][ACCESSIBILITY_BUTTON_TRIPLE] = ACCESSIBILITY_ACTION_SHORTCUT;
-#endif
     accessibility_default_gestures(result->mapping);
     memcpy(result->playback_mapping, result->mapping, sizeof(result->playback_mapping));
 }
@@ -415,24 +397,41 @@ static bool accessibility_parse(const char *buffer, size_t length,
     unsigned int number;
     if (!length || length > ACCESSIBILITY_CONFIG_MAX)
         return false;
-    bool legacy = parse_literal(&cursor, end, ACCESSIBILITY_LEGACY_HEADER);
-    bool version2 = !legacy && parse_literal(&cursor, end, ACCESSIBILITY_V2_HEADER);
-    bool version3 = !legacy && !version2 && parse_literal(&cursor, end, ACCESSIBILITY_V3_HEADER);
-    bool version4 = !legacy && !version2 && !version3 &&
+    bool controls = parse_literal(&cursor, end, ACCESSIBILITY_CONTROLS_HEADER);
+    if (controls && (!parse_literal(&cursor, end, "model:") ||
+        !parse_number(&cursor, end, 65535, &number) || number != MODEL_NUMBER ||
+        !parse_literal(&cursor, end, "\nbuttons:") ||
+        !parse_number(&cursor, end, 255, &number) || number != ACCESSIBILITY_BUTTON_COUNT ||
+        !parse_literal(&cursor, end, "\n")))
+        return false;
+#ifndef HAVE_TOUCHSCREEN
+    /* Earlier non-touch builds had no editor or configuration to migrate. */
+    if (!controls)
+        return false;
+#endif
+    unsigned int stored_buttons = controls ? ACCESSIBILITY_BUTTON_COUNT : 5;
+    bool import_buttons = controls;
+#ifdef HIBY_R1
+    import_buttons = true;
+#endif
+    bool legacy = !controls && parse_literal(&cursor, end, ACCESSIBILITY_LEGACY_HEADER);
+    bool version2 = !controls && !legacy && parse_literal(&cursor, end, ACCESSIBILITY_V2_HEADER);
+    bool version3 = !controls && !legacy && !version2 && parse_literal(&cursor, end, ACCESSIBILITY_V3_HEADER);
+    bool version4 = !controls && !legacy && !version2 && !version3 &&
         parse_literal(&cursor, end, ACCESSIBILITY_V4_HEADER);
-    bool version5 = !legacy && !version2 && !version3 && !version4 &&
+    bool version5 = !controls && !legacy && !version2 && !version3 && !version4 &&
         parse_literal(&cursor, end, ACCESSIBILITY_V5_HEADER);
-    bool version6 = !legacy && !version2 && !version3 && !version4 && !version5 &&
+    bool version6 = !controls && !legacy && !version2 && !version3 && !version4 && !version5 &&
         parse_literal(&cursor, end, ACCESSIBILITY_V6_HEADER);
-    bool version7 = !legacy && !version2 && !version3 && !version4 && !version5 && !version6 &&
+    bool version7 = !controls && !legacy && !version2 && !version3 && !version4 && !version5 && !version6 &&
         parse_literal(&cursor, end, ACCESSIBILITY_V7_HEADER);
     bool bindings = !legacy && !version2;
     bool current = bindings && !version3 && !version4 && !version5 && !version6;
-    bool version8 = current && !version7 &&
+    bool version8 = !controls && current && !version7 &&
         parse_literal(&cursor, end, ACCESSIBILITY_V8_HEADER);
-    bool version9 = current && !version7 && !version8 &&
+    bool version9 = !controls && current && !version7 && !version8 &&
         parse_literal(&cursor, end, ACCESSIBILITY_V9_HEADER);
-    bool version10 = current && !version7 && !version8 && !version9 &&
+    bool version10 = !controls && current && !version7 && !version8 && !version9 &&
         parse_literal(&cursor, end, ACCESSIBILITY_V10_HEADER);
     bool version11 = current && !version7 && !version8 && !version9 && !version10;
     bool exploration = version8 || version9 || version10 || version11;
@@ -445,7 +444,7 @@ static bool accessibility_parse(const char *buffer, size_t length,
         memset(candidate->buttons, ACCESSIBILITY_ACTION_SYSTEM, sizeof(candidate->buttons));
         memset(candidate->playback_buttons, ACCESSIBILITY_ACTION_SYSTEM, sizeof(candidate->playback_buttons));
     }
-    if ((version11 && !parse_literal(&cursor, end, ACCESSIBILITY_HEADER)) ||
+    if ((version11 && !controls && !parse_literal(&cursor, end, ACCESSIBILITY_HEADER)) ||
         !parse_literal(&cursor, end, "enabled:") ||
         !parse_number(&cursor, end, 1, &number) ||
         !parse_literal(&cursor, end, "\n"))
@@ -538,12 +537,12 @@ static bool accessibility_parse(const char *buffer, size_t length,
     }
     if (!legacy)
     {
-        for (unsigned int button = 0; button < ACCESSIBILITY_BUTTON_COUNT; ++button)
+        for (unsigned int button = 0; button < stored_buttons; ++button)
         {
             for (unsigned int slot = 0; slot < ACCESSIBILITY_BUTTON_SLOT_COUNT; ++slot)
             {
                 if (!parse_literal(&cursor, end, "button:") ||
-                    !parse_number(&cursor, end, ACCESSIBILITY_BUTTON_COUNT - 1, &number) ||
+                    !parse_number(&cursor, end, stored_buttons - 1, &number) ||
                     number != button || !parse_literal(&cursor, end, ":") ||
                     !parse_number(&cursor, end, ACCESSIBILITY_BUTTON_SLOT_COUNT - 1, &number) ||
                     number != slot || !parse_literal(&cursor, end, ":") ||
@@ -551,11 +550,12 @@ static bool accessibility_parse(const char *buffer, size_t length,
                     return false;
                 if (number == system_action)
                     number = ACCESSIBILITY_ACTION_SYSTEM;
-                candidate->buttons[button][slot] = number;
+                if (import_buttons)
+                    candidate->buttons[button][slot] = number;
                 if (bindings && (!parse_literal(&cursor, end, ":") ||
                     !parse_number(&cursor, end, launch_max, &number)))
                     return false;
-                if (bindings)
+                if (bindings && import_buttons)
                     candidate->button_launch[button][slot] = number;
                 if (!parse_literal(&cursor, end, "\n"))
                     return false;
@@ -563,24 +563,26 @@ static bool accessibility_parse(const char *buffer, size_t length,
         }
         if (version9 || version10 || version11)
         {
-            for (unsigned int button = 0; button < ACCESSIBILITY_BUTTON_COUNT; ++button)
+            for (unsigned int button = 0; button < stored_buttons; ++button)
             {
                 for (unsigned int slot = 0; slot < ACCESSIBILITY_BUTTON_SLOT_COUNT; ++slot)
                 {
                     if (!parse_literal(&cursor, end, "playback_button:") ||
-                        !parse_number(&cursor, end, ACCESSIBILITY_BUTTON_COUNT - 1, &number) ||
+                        !parse_number(&cursor, end, stored_buttons - 1, &number) ||
                         number != button || !parse_literal(&cursor, end, ":") ||
                         !parse_number(&cursor, end, ACCESSIBILITY_BUTTON_SLOT_COUNT - 1, &number) ||
                         number != slot || !parse_literal(&cursor, end, ":") ||
                         !parse_number(&cursor, end, system_action, &number))
                         return false;
-                    candidate->playback_buttons[button][slot] = number == system_action ?
-                        ACCESSIBILITY_ACTION_SYSTEM : number;
+                    if (import_buttons)
+                        candidate->playback_buttons[button][slot] = number == system_action ?
+                            ACCESSIBILITY_ACTION_SYSTEM : number;
                     if (!parse_literal(&cursor, end, ":") ||
                         !parse_number(&cursor, end, ACCESSIBILITY_LAUNCH_MAX, &number) ||
                         !parse_literal(&cursor, end, "\n"))
                         return false;
-                    candidate->playback_launch[button][slot] = number;
+                    if (import_buttons)
+                        candidate->playback_launch[button][slot] = number;
                 }
             }
         }
@@ -648,9 +650,16 @@ static bool accessibility_save(const struct accessibility_config *value)
         value->touch_hold_ms < ACCESSIBILITY_TOUCH_HOLD_MIN ||
         value->touch_hold_ms > ACCESSIBILITY_TOUCH_HOLD_MAX || value->touch_hold_ms % 100)
         return false;
-    int length = snprintf(buffer, ACCESSIBILITY_CONFIG_MAX, ACCESSIBILITY_HEADER
+    char header[96];
+#ifdef HIBY_R1
+    snprintf(header, sizeof(header), "%s", ACCESSIBILITY_HEADER);
+#else
+    snprintf(header, sizeof(header), ACCESSIBILITY_CONTROLS_HEADER "model:%u\nbuttons:%u\n",
+             (unsigned int)MODEL_NUMBER, (unsigned int)ACCESSIBILITY_BUTTON_COUNT);
+#endif
+    int length = snprintf(buffer, ACCESSIBILITY_CONFIG_MAX, "%s"
         "enabled:%u\nclick:%u\nhold:%u\ntouch_hold:%u\nstroke_repeat:%u\n"
-        "empty_pitch:%u\nempty_semitones:%d\n", value->enabled ? 1u : 0u,
+        "empty_pitch:%u\nempty_semitones:%d\n", header, value->enabled ? 1u : 0u,
         (unsigned int)value->click_sources, (unsigned int)value->hold_ms,
         (unsigned int)value->touch_hold_ms, value->stroke_repeat ? 1u : 0u,
         value->empty_pitch ? 1u : 0u, (int)value->empty_semitones);
@@ -783,7 +792,9 @@ static void accessibility_configure_touch(void)
 
 static void accessibility_configure_recognizers(void)
 {
+    #ifdef HAVE_TOUCHSCREEN
     accessibility_configure_touch();
+    #endif
     for (unsigned int button = 0; button < ACCESSIBILITY_BUTTON_COUNT; ++button)
         accessibility_buttons_init(&button_recognizers[button], active_config.hold_ms);
 }
@@ -792,9 +803,7 @@ static void accessibility_cancel_buttons(void)
 {
     for (unsigned int button = 0; button < ACCESSIBILITY_BUTTON_COUNT; ++button)
         accessibility_buttons_reset(&button_recognizers[button]);
-#ifdef HIBY_R1
     physical_blocked |= physical_contact;
-#endif
 }
 
 static bool accessibility_buttons_waiting(void)
@@ -818,8 +827,10 @@ void accessibility_reset(void)
 static void accessibility_apply(void)
 {
     accessibility_reset();
+    #ifdef HAVE_TOUCHSCREEN
     touchscreen_set_mode(active_config.enabled ? TOUCHSCREEN_POINT :
                           global_settings.touch_mode);
+    #endif
 }
 
 static void accessibility_rollback(void)
@@ -851,10 +862,14 @@ void accessibility_init(void)
 bool accessibility_enabled(void)
 {
     accessibility_check_trial();
+#ifdef HAVE_TOUCHSCREEN
     bool enabled = initialized && active_config.enabled;
     if (enabled && touchscreen_get_mode() != TOUCHSCREEN_POINT)
         touchscreen_set_mode(TOUCHSCREEN_POINT);
     return enabled;
+#else
+    return false;
+#endif
 }
 
 int accessibility_adjust_timeout(int requested_timeout)
@@ -916,6 +931,10 @@ static void accessibility_toggle_touch(void)
 
 bool accessibility_set_enabled(bool enabled)
 {
+#ifndef HAVE_TOUCHSCREEN
+    (void)enabled;
+    return false;
+#else
     if (trial_active || editing_launch || launch_running)
         return false;
     if (!initialized)
@@ -929,6 +948,7 @@ bool accessibility_set_enabled(bool enabled)
     active_config = edit_config;
     accessibility_apply();
     return true;
+#endif
 }
 
 static int accessibility_action_for(enum accessibility_action action, int context)
@@ -1184,10 +1204,6 @@ static uint32_t accessibility_milliseconds(long tick)
 #endif
 }
 
-#ifdef HIBY_R1
-static const int physical_buttons[ACCESSIBILITY_BUTTON_COUNT] = {
-    BUTTON_POWER, BUTTON_PLAY, BUTTON_NEXT, BUTTON_VOL_UP, BUTTON_VOL_DOWN
-};
 
 static const uint8_t (*physical_mappings(int context))[ACCESSIBILITY_BUTTON_SLOT_COUNT]
 {
@@ -1204,15 +1220,30 @@ static bool physical_override(unsigned int button, int context)
     return false;
 }
 
+bool accessibility_button_override(int raw, int context)
+{
+    if (!initialized || (context & CONTEXT_PLUGIN))
+        return false;
+    raw &= ~(BUTTON_REL | BUTTON_REPEAT);
+    for (unsigned int index = 0; index < ACCESSIBILITY_BUTTON_COUNT; ++index)
+        if (physical_controls[index].button == raw)
+            return physical_override(index, context);
+    return false;
+}
+
 static int physical_action(const struct accessibility_button_event *event,
                            int context, bool locked)
 {
     unsigned int mapping = physical_mappings(context)[event->button][event->slot];
-    int raw = physical_buttons[event->button];
+    int raw = physical_controls[event->button].button;
+    if (BUTTON_IS_AUXILIARY(raw) &&
+        (mapping == ACCESSIBILITY_ACTION_NONE || mapping == ACCESSIBILITY_ACTION_SYSTEM))
+        return ACTION_NONE;
     if (mapping == ACCESSIBILITY_ACTION_NONE &&
         (event->slot == ACCESSIBILITY_BUTTON_DOUBLE || event->slot == ACCESSIBILITY_BUTTON_TRIPLE))
         return ACTION_NONE;
-    bool volume_button = raw == BUTTON_VOL_UP || raw == BUTTON_VOL_DOWN;
+    unsigned int flags = physical_controls[event->button].flags;
+    bool volume_button = flags & (ACCESSIBILITY_CONTROL_VOLUME_UP | ACCESSIBILITY_CONTROL_VOLUME_DOWN);
     if (locked && mapping != ACCESSIBILITY_ACTION_LOCK &&
         mapping != ACCESSIBILITY_ACTION_SHORTCUT &&
         mapping != ACCESSIBILITY_ACTION_VOLUP && mapping != ACCESSIBILITY_ACTION_VOLDOWN &&
@@ -1229,18 +1260,35 @@ static int physical_action(const struct accessibility_button_event *event,
         return ACTION_NONE;
     }
     if (mapping == ACCESSIBILITY_ACTION_VOLUP ||
-        (mapping == ACCESSIBILITY_ACTION_NONE && raw == BUTTON_VOL_UP))
-        return accessibility_playback_context(context) ? ACTION_WPS_VOLUP : ACTION_LIST_VOLUP;
+        (mapping == ACCESSIBILITY_ACTION_NONE && (flags & ACCESSIBILITY_CONTROL_VOLUME_UP)))
+    {
+        if (accessibility_playback_context(context))
+            return ACTION_WPS_VOLUP;
+#ifdef HAVE_VOLUME_IN_LIST
+        return ACTION_LIST_VOLUP;
+#else
+        adjust_volume(1);
+        return ACTION_NONE;
+#endif
+    }
     if (mapping == ACCESSIBILITY_ACTION_VOLDOWN ||
-        (mapping == ACCESSIBILITY_ACTION_NONE && raw == BUTTON_VOL_DOWN))
-        return accessibility_playback_context(context) ? ACTION_WPS_VOLDOWN : ACTION_LIST_VOLDOWN;
+        (mapping == ACCESSIBILITY_ACTION_NONE && (flags & ACCESSIBILITY_CONTROL_VOLUME_DOWN)))
+    {
+        if (accessibility_playback_context(context))
+            return ACTION_WPS_VOLDOWN;
+#ifdef HAVE_VOLUME_IN_LIST
+        return ACTION_LIST_VOLDOWN;
+#else
+        adjust_volume(-1);
+        return ACTION_NONE;
+#endif
+    }
     if (mapping == ACCESSIBILITY_ACTION_NONE || mapping == ACCESSIBILITY_ACTION_SYSTEM)
         return accessibility_default_button_action(raw |
             (event->slot == ACCESSIBILITY_BUTTON_HOLD ? BUTTON_REPEAT : BUTTON_REL),
             context, event->repeat);
     return accessibility_repeat_result(accessibility_action_for(mapping, context), event->repeat, context);
 }
-#endif
 
 bool accessibility_handle_button(int button, int context, bool locked, int *action)
 {
@@ -1250,7 +1298,6 @@ bool accessibility_handle_button(int button, int context, bool locked, int *acti
         return false;
     *action = ACTION_UNKNOWN;
     physical_repeat = false;
-#ifdef HIBY_R1
     accessibility_check_trial();
     if (!initialized || (context & CONTEXT_PLUGIN))
     {
@@ -1282,11 +1329,15 @@ bool accessibility_handle_button(int button, int context, bool locked, int *acti
     else
     {
         int raw = button & ~(BUTTON_REL | BUTTON_REPEAT);
-        if (button & BUTTON_REL)
-            physical_contact &= ~raw;
-        else if (!(button & BUTTON_REPEAT))
-            physical_contact |= raw & BUTTON_MAIN;
-        if (raw & physical_blocked)
+        bool auxiliary = BUTTON_IS_AUXILIARY(raw);
+        if (!auxiliary)
+        {
+            if (button & BUTTON_REL)
+                physical_contact &= ~raw;
+            else if (!(button & BUTTON_REPEAT))
+                physical_contact |= raw & BUTTON_MAIN;
+        }
+        if (!auxiliary && (raw & physical_blocked))
         {
             if (button & (BUTTON_REL | BUTTON_REPEAT))
             {
@@ -1298,7 +1349,7 @@ bool accessibility_handle_button(int button, int context, bool locked, int *acti
         }
         unsigned int selected;
         for (selected = 0; selected < ACCESSIBILITY_BUTTON_COUNT; ++selected)
-            if (raw == physical_buttons[selected])
+            if (raw == physical_controls[selected].button)
                 break;
         if (selected == ACCESSIBILITY_BUTTON_COUNT)
         {
@@ -1311,15 +1362,30 @@ bool accessibility_handle_button(int button, int context, bool locked, int *acti
             return false;
         struct accessibility_buttons *state = &button_recognizers[selected];
         const uint8_t (*mapping)[ACCESSIBILITY_BUTTON_SLOT_COUNT] = physical_mappings(context);
+        if (auxiliary)
+        {
+            bool unassigned = true;
+            for (unsigned int slot = 0; slot < ACCESSIBILITY_BUTTON_SLOT_COUNT; ++slot)
+                unassigned &= mapping[selected][slot] == ACCESSIBILITY_ACTION_NONE;
+            if (unassigned)
+            {
+                accessibility_buttons_reset(state);
+                *action = ACTION_NONE;
+                return true;
+            }
+        }
         unsigned int hold_mapping = mapping[selected][ACCESSIBILITY_BUTTON_HOLD];
-        bool native_hold = hold_mapping == ACCESSIBILITY_ACTION_SYSTEM ||
-            (hold_mapping == ACCESSIBILITY_ACTION_NONE && raw != BUTTON_VOL_UP && raw != BUTTON_VOL_DOWN);
+        bool native_hold = !auxiliary && (hold_mapping == ACCESSIBILITY_ACTION_SYSTEM ||
+            (hold_mapping == ACCESSIBILITY_ACTION_NONE &&
+             !(physical_controls[selected].flags & (ACCESSIBILITY_CONTROL_VOLUME_UP | ACCESSIBILITY_CONTROL_VOLUME_DOWN))));
         bool held_release = (button & BUTTON_REL) && state->down && native_hold &&
             (state->held || now - state->press_ms >= state->hold_ms);
         unsigned int maximum_clicks = 1;
-        if (mapping[selected][ACCESSIBILITY_BUTTON_DOUBLE] != ACCESSIBILITY_ACTION_SYSTEM)
+        if (mapping[selected][ACCESSIBILITY_BUTTON_DOUBLE] != ACCESSIBILITY_ACTION_SYSTEM &&
+            (!auxiliary || mapping[selected][ACCESSIBILITY_BUTTON_DOUBLE] != ACCESSIBILITY_ACTION_NONE))
             maximum_clicks = 2;
-        if (mapping[selected][ACCESSIBILITY_BUTTON_TRIPLE] != ACCESSIBILITY_ACTION_SYSTEM)
+        if (mapping[selected][ACCESSIBILITY_BUTTON_TRIPLE] != ACCESSIBILITY_ACTION_SYSTEM &&
+            (!auxiliary || mapping[selected][ACCESSIBILITY_BUTTON_TRIPLE] != ACCESSIBILITY_ACTION_NONE))
             maximum_clicks = 3;
         enum accessibility_button_input input = (button & BUTTON_REL) ?
             ACCESSIBILITY_BUTTON_RELEASE : (button & BUTTON_REPEAT) ?
@@ -1337,12 +1403,6 @@ bool accessibility_handle_button(int button, int context, bool locked, int *acti
     *action = physical_action(&event, context, locked);
     physical_repeat = event.repeat;
     return true;
-#else
-    (void)button;
-    (void)context;
-    (void)locked;
-    return false;
-#endif
 }
 
 bool accessibility_button_is_repeat(void)
@@ -1411,6 +1471,9 @@ int accessibility_process_pending(int event, int context)
     }
     if (!launch_pending || launch_running)
         return 0;
+    /* Unwind the editor before opening another plugin in its load buffer. */
+    if (button_editor_running)
+        return ACTION_STD_CANCEL;
     launch_pending = false;
     launch_running = true;
     accessibility_reset();
@@ -1634,33 +1697,47 @@ static const int action_labels[ACCESSIBILITY_ACTION_COUNT] =
     LANG_ACCESSIBILITY_SHORTCUT_ACTION
 };
 
+static bool accessibility_action_available(unsigned int action)
+{
+#ifndef HAVE_SCREEN_CURTAIN
+    if (action == ACCESSIBILITY_ACTION_CURTAIN)
+        return false;
+#endif
+#ifndef HAVE_TOUCHSCREEN
+    if (action == ACCESSIBILITY_ACTION_TOGGLE_TOUCH)
+        return false;
+#endif
+#ifdef HAS_BUTTON_HOLD
+    if (action == ACCESSIBILITY_ACTION_LOCK)
+        return false;
+#endif
+    return action < ACCESSIBILITY_ACTION_COUNT;
+}
+
 static unsigned int accessibility_selectable_actions(void)
 {
-#ifdef HAVE_SCREEN_CURTAIN
-    return ACCESSIBILITY_ACTION_COUNT;
-#else
-    return ACCESSIBILITY_ACTION_COUNT - 1;
-#endif
+    unsigned int count = 0;
+    for (unsigned int action = 0; action < ACCESSIBILITY_ACTION_COUNT; ++action)
+        count += accessibility_action_available(action);
+    return count;
 }
 
 static unsigned int accessibility_action_index(unsigned int action)
 {
-#ifndef HAVE_SCREEN_CURTAIN
-    if (action == ACCESSIBILITY_ACTION_CURTAIN)
+    if (!accessibility_action_available(action))
         return accessibility_selectable_actions();
-    if (action > ACCESSIBILITY_ACTION_CURTAIN)
-        return action - 1;
-#endif
-    return action;
+    unsigned int index = 0;
+    for (unsigned int candidate = 0; candidate < action; ++candidate)
+        index += accessibility_action_available(candidate);
+    return index;
 }
 
 static unsigned int accessibility_action_at(unsigned int index)
 {
-#ifndef HAVE_SCREEN_CURTAIN
-    if (index >= ACCESSIBILITY_ACTION_CURTAIN)
-        return index + 1;
-#endif
-    return index;
+    for (unsigned int action = 0; action < ACCESSIBILITY_ACTION_COUNT; ++action)
+        if (accessibility_action_available(action) && index-- == 0)
+            return action;
+    return ACCESSIBILITY_ACTION_NONE;
 }
 
 static int accessibility_launch_label(unsigned int target)
@@ -2310,395 +2387,101 @@ int accessibility_keyclick_pitch_menu(void)
     return 0;
 }
 
-#ifdef HIBY_R1
-static const int button_labels[ACCESSIBILITY_BUTTON_COUNT] = {
-    LANG_ACCESSIBILITY_BUTTON_POWER, LANG_ACCESSIBILITY_BUTTON_PLAY,
-    LANG_ACCESSIBILITY_BUTTON_NEXT, LANG_ACCESSIBILITY_BUTTON_VOLUME_UP,
-    LANG_ACCESSIBILITY_BUTTON_VOLUME_DOWN
-};
-static const int press_labels[ACCESSIBILITY_BUTTON_SLOT_COUNT] = {
-    LANG_ACCESSIBILITY_SINGLE_PRESS, LANG_ACCESSIBILITY_DOUBLE_PRESS,
-    LANG_ACCESSIBILITY_TRIPLE_PRESS, LANG_ACCESSIBILITY_HOLD
-};
-
-static int physical_label(unsigned int action)
+/* The UI lives in a loadable module; runtime/storage stay available always. */
+static char *button_editor_text(int id) { return str(id); }
+static void button_editor_speak(int id, bool enqueue) { talk_id(id, enqueue); }
+static void button_editor_value(int value, int unit, bool enqueue) { talk_value(value, unit, enqueue); }
+static int button_editor_action_label(unsigned int action)
+{ return action < ACCESSIBILITY_ACTION_COUNT ? action_labels[action] : LANG_ACCESSIBILITY_SYSTEM_DEFAULT; }
+static bool button_editor_choose(const char *title, int *choice, const struct opt_items *options, int count)
+{ return set_option(title, choice, RB_INT, options, count, NULL); }
+static struct accessibility_binding button_editor_binding(int context, unsigned int button, unsigned int slot)
 {
-    return action == ACCESSIBILITY_ACTION_SYSTEM ? LANG_ACCESSIBILITY_SYSTEM_DEFAULT :
-        action_labels[action];
+    if (button >= ACCESSIBILITY_BUTTON_COUNT || slot >= ACCESSIBILITY_BUTTON_SLOT_COUNT)
+        return (struct accessibility_binding){ACCESSIBILITY_ACTION_NONE, 0};
+    return (struct accessibility_binding){physical_mappings(context)[button][slot],
+        accessibility_playback_context(context) ? active_config.playback_launch[button][slot] :
+            active_config.button_launch[button][slot]};
 }
-
-static int button_default_label(int button, unsigned int slot, int context, bool unassigned)
+static int button_editor_commit(void)
 {
-    if (unassigned && button == BUTTON_VOL_UP)
-        return LANG_ACCESSIBILITY_VOLUME_UP;
-    if (unassigned && button == BUTTON_VOL_DOWN)
-        return LANG_ACCESSIBILITY_VOLUME_DOWN;
-    if (button == BUTTON_POWER && slot == ACCESSIBILITY_BUTTON_HOLD && context != CONTEXT_KEYBOARD)
-        return LANG_ACCESSIBILITY_DEFAULT_POWER_HOLD;
-    bool reader = context == (CONTEXT_CUSTOM | CONTEXT_CUSTOM2 | CONTEXT_STD);
-    int action = accessibility_default_button_action(button |
-        (slot == ACCESSIBILITY_BUTTON_HOLD ? BUTTON_REPEAT : BUTTON_REL), context, false);
-    if (slot != ACCESSIBILITY_BUTTON_HOLD && (action == ACTION_NONE || action == ACTION_UNKNOWN))
-        action = accessibility_default_button_action(button, context, false);
-    switch (action)
-    {
-        case ACTION_STD_PREV:
-        case ACTION_STD_PREVREPEAT:
-            return reader ? LANG_ACCESSIBILITY_DEFAULT_TEXT_PREVIOUS : LANG_ACCESSIBILITY_UP;
-        case ACTION_STD_NEXT:
-        case ACTION_STD_NEXTREPEAT:
-            return reader ? LANG_ACCESSIBILITY_DEFAULT_TEXT_NEXT : LANG_ACCESSIBILITY_DOWN;
-        case ACTION_STD_OK:
-            return reader ? LANG_ACCESSIBILITY_DEFAULT_TEXT_PAUSE : LANG_ACCESSIBILITY_ACTIVATE;
-        case ACTION_STD_CANCEL:
-            return LANG_BACK;
-        case ACTION_STD_MENU:
-            return LANG_MAIN_MENU;
-        case ACTION_STD_CONTEXT:
-            return LANG_ACCESSIBILITY_CONTEXT;
-        case ACTION_SETTINGS_DEC:
-            return reader ? LANG_ACCESSIBILITY_DEFAULT_RANGE_PREVIOUS : LANG_ACCESSIBILITY_DOWN;
-        case ACTION_SETTINGS_INC:
-            return reader ? LANG_ACCESSIBILITY_DEFAULT_RANGE_NEXT : LANG_ACCESSIBILITY_UP;
-        case ACTION_LIST_VOLUP:
-        case ACTION_WPS_VOLUP:
-            return LANG_ACCESSIBILITY_VOLUME_UP;
-        case ACTION_LIST_VOLDOWN:
-        case ACTION_WPS_VOLDOWN:
-            return LANG_ACCESSIBILITY_VOLUME_DOWN;
-        case ACTION_WPS_PLAY:
-            return LANG_ACCESSIBILITY_DEFAULT_MUSIC_PAUSE;
-        case ACTION_WPS_SKIPPREV:
-            return LANG_ACCESSIBILITY_DEFAULT_TRACK_PREVIOUS;
-        case ACTION_WPS_SKIPNEXT:
-            return LANG_ACCESSIBILITY_DEFAULT_TRACK_NEXT;
-        case ACTION_WPS_SEEKBACK:
-            return LANG_ACCESSIBILITY_DEFAULT_SEEK_BACK;
-        case ACTION_WPS_SEEKFWD:
-            return LANG_ACCESSIBILITY_DEFAULT_SEEK_FORWARD;
-        case ACTION_KBD_UP:
-            return LANG_ACCESSIBILITY_UP;
-        case ACTION_KBD_DOWN:
-            return LANG_ACCESSIBILITY_DOWN;
-        case ACTION_KBD_LEFT:
-            return LANG_ACCESSIBILITY_LEFT;
-        case ACTION_KBD_RIGHT:
-            return LANG_ACCESSIBILITY_RIGHT;
-        case ACTION_KBD_CURSOR_LEFT:
-            return LANG_ACCESSIBILITY_DEFAULT_CARET_LEFT;
-        case ACTION_KBD_CURSOR_RIGHT:
-            return LANG_ACCESSIBILITY_DEFAULT_CARET_RIGHT;
-        case ACTION_KBD_SELECT:
-            return LANG_ACCESSIBILITY_DEFAULT_INSERT;
-        case ACTION_KBD_DONE:
-            return LANG_ACCESSIBILITY_DEFAULT_FINISH;
-        default:
-            return LANG_ACCESSIBILITY_DEFAULT_NO_ACTION;
-    }
+    accessibility_clean_launch_paths(&edit_config);
+    return memcmp(&edit_config, &active_config, sizeof(edit_config)) ? accessibility_trial(&edit_config) : 0;
 }
-
-static bool button_uses_default(unsigned int mapping, unsigned int slot)
+static int button_editor_apply(int context, unsigned int button, unsigned int slot, unsigned int action)
 {
-    return mapping == ACCESSIBILITY_ACTION_SYSTEM || (mapping == ACCESSIBILITY_ACTION_NONE &&
-        slot != ACCESSIBILITY_BUTTON_DOUBLE && slot != ACCESSIBILITY_BUTTON_TRIPLE);
-}
-
-static const char *button_guide_name(int selected, void *data, char *buffer, size_t length)
-{
-    if (selected < 0 || selected >= ACCESSIBILITY_BUTTON_COUNT * ACCESSIBILITY_BUTTON_SLOT_COUNT)
-    {
-        if (length)
-            buffer[0] = '\0';
-        return buffer;
-    }
-    unsigned int button = selected / ACCESSIBILITY_BUTTON_SLOT_COUNT;
-    unsigned int slot = selected % ACCESSIBILITY_BUTTON_SLOT_COUNT;
-    int label = button_default_label(physical_buttons[button], slot, (int)(intptr_t)data, false);
-    snprintf(buffer, length, "%s, %s: %s%s%s", str(button_labels[button]),
-        str(press_labels[slot]),
-        slot == ACCESSIBILITY_BUTTON_DOUBLE || slot == ACCESSIBILITY_BUTTON_TRIPLE ?
-            (const char *)str(LANG_ACCESSIBILITY_DEFAULT_MULTICLICK) : "",
-        slot == ACCESSIBILITY_BUTTON_DOUBLE || slot == ACCESSIBILITY_BUTTON_TRIPLE ? ": " : "",
-        str(label));
-    return buffer;
-}
-
-static int button_guide_speak(int selected, void *data)
-{
-    if (selected < 0 || selected >= ACCESSIBILITY_BUTTON_COUNT * ACCESSIBILITY_BUTTON_SLOT_COUNT)
+    if (button >= ACCESSIBILITY_BUTTON_COUNT || slot >= ACCESSIBILITY_BUTTON_SLOT_COUNT ||
+        (action != ACCESSIBILITY_ACTION_SYSTEM && !accessibility_action_available(action)))
         return 0;
-    unsigned int button = selected / ACCESSIBILITY_BUTTON_SLOT_COUNT;
-    unsigned int slot = selected % ACCESSIBILITY_BUTTON_SLOT_COUNT;
-    talk_id(button_labels[button], false);
-    talk_id(press_labels[slot], true);
-    if (slot == ACCESSIBILITY_BUTTON_DOUBLE || slot == ACCESSIBILITY_BUTTON_TRIPLE)
-        talk_id(LANG_ACCESSIBILITY_DEFAULT_MULTICLICK, true);
-    talk_id(button_default_label(physical_buttons[button], slot, (int)(intptr_t)data, false), true);
-    return 0;
-}
-
-static const int button_guide_context_labels[] = {
-    LANG_ACCESSIBILITY_DEFAULT_MENUS, LANG_ACCESSIBILITY_DEFAULT_MUSIC,
-    LANG_ACCESSIBILITY_DEFAULT_TEXT, LANG_ACCESSIBILITY_DEFAULT_KEYBOARD
-};
-
-static const char *button_guide_context_name(int selected, void *data, char *buffer, size_t length)
-{
-    (void)data;
-    (void)buffer;
-    (void)length;
-    return str(button_guide_context_labels[selected]);
-}
-
-static int button_guide_context_speak(int selected, void *data)
-{
-    (void)data;
-    talk_id(button_guide_context_labels[selected], false);
-    return 0;
-}
-
-static int button_controls_guide(void)
-{
-    static const int contexts[] = {
-        CONTEXT_STD, CONTEXT_WPS, CONTEXT_CUSTOM | CONTEXT_CUSTOM2 | CONTEXT_STD,
-        CONTEXT_KEYBOARD
-    };
-    struct simplelist_info list;
-    simplelist_info_init(&list, str(LANG_ACCESSIBILITY_CONTROLS_GUIDE),
-        ARRAYLEN(contexts), NULL);
-    list.get_name = button_guide_context_name;
-    list.get_talk = button_guide_context_speak;
-    if (simplelist_show_list(&list))
-        return MENU_ATTACHED_USB;
-    if (list.selection < 0 || (unsigned int)list.selection >= ARRAYLEN(contexts))
-        return 0;
-    int choice = list.selection;
-    simplelist_info_init(&list, str(button_guide_context_labels[choice]),
-        ACCESSIBILITY_BUTTON_COUNT * ACCESSIBILITY_BUTTON_SLOT_COUNT,
-        (void *)(intptr_t)contexts[choice]);
-    list.get_name = button_guide_name;
-    list.get_talk = button_guide_speak;
-    return simplelist_show_list(&list) ? MENU_ATTACHED_USB : 0;
-}
-
-static const char *button_get_name(int selected, void *data, char *buffer, size_t length)
-{
-    if (!length)
-        return buffer;
-    int context = (int)(intptr_t)data;
-    if (selected == ACCESSIBILITY_BUTTON_COUNT * ACCESSIBILITY_BUTTON_SLOT_COUNT)
-        return str(LANG_RESET);
-    unsigned int button = selected / ACCESSIBILITY_BUTTON_SLOT_COUNT;
-    unsigned int slot = selected % ACCESSIBILITY_BUTTON_SLOT_COUNT;
-    unsigned int mapping = physical_mappings(context)[button][slot];
-    unsigned int target = accessibility_playback_context(context) ?
-        active_config.playback_launch[button][slot] : active_config.button_launch[button][slot];
-    snprintf(buffer, length, "%s, %s: %s", str(button_labels[button]),
-        str(press_labels[slot]), str(physical_label(mapping)));
-    if (button_uses_default(mapping, slot))
+    edit_config = active_config;
+    uint8_t (*mapping)[ACCESSIBILITY_BUTTON_SLOT_COUNT] = accessibility_playback_context(context) ?
+        edit_config.playback_buttons : edit_config.buttons;
+    uint8_t (*launches)[ACCESSIBILITY_BUTTON_SLOT_COUNT] = accessibility_playback_context(context) ?
+        edit_config.playback_launch : edit_config.button_launch;
+    mapping[button][slot] = action;
+    if (action == ACCESSIBILITY_ACTION_LAUNCH)
     {
-        size_t used = strlen(buffer);
-        snprintf(buffer + used, length - used, ", %s: %s",
-            str(accessibility_playback_context(context) ? LANG_ACCESSIBILITY_DEFAULT_MUSIC :
-                LANG_ACCESSIBILITY_DEFAULT_IN_MENU),
-            str(button_default_label(physical_buttons[button], slot, context,
-                mapping == ACCESSIBILITY_ACTION_NONE)));
+        int result = accessibility_select_launch(&launches[button][slot]);
+        if (result != 1)
+            return result == MENU_ATTACHED_USB ? result : 0;
     }
-    if (mapping == ACCESSIBILITY_ACTION_LAUNCH)
-    {
-        size_t used = strlen(buffer);
-        snprintf(buffer + used, length - used, ", %s",
-            accessibility_launch_name(target));
-    }
-    return buffer;
-}
-
-static int button_speak(int selected, void *data)
-{
-    int context = (int)(intptr_t)data;
-    if (selected == ACCESSIBILITY_BUTTON_COUNT * ACCESSIBILITY_BUTTON_SLOT_COUNT)
-        talk_id(LANG_RESET, false);
     else
-    {
-        unsigned int button = selected / ACCESSIBILITY_BUTTON_SLOT_COUNT;
-        unsigned int slot = selected % ACCESSIBILITY_BUTTON_SLOT_COUNT;
-        unsigned int mapping = physical_mappings(context)[button][slot];
-        talk_id(button_labels[button], false);
-        talk_id(press_labels[slot], true);
-        talk_id(physical_label(mapping), true);
-        if (button_uses_default(mapping, slot))
-        {
-            talk_id(accessibility_playback_context(context) ? LANG_ACCESSIBILITY_DEFAULT_MUSIC :
-                LANG_ACCESSIBILITY_DEFAULT_IN_MENU, true);
-            if (slot == ACCESSIBILITY_BUTTON_DOUBLE || slot == ACCESSIBILITY_BUTTON_TRIPLE)
-                talk_id(LANG_ACCESSIBILITY_DEFAULT_MULTICLICK, true);
-            talk_id(button_default_label(physical_buttons[button], slot, context,
-                mapping == ACCESSIBILITY_ACTION_NONE), true);
-        }
-        if (mapping == ACCESSIBILITY_ACTION_LAUNCH)
-            accessibility_speak_launch(accessibility_playback_context(context) ?
-                active_config.playback_launch[button][slot] : active_config.button_launch[button][slot]);
-    }
-    return 0;
+        launches[button][slot] = 0;
+    return button_editor_commit();
 }
-
-static int accessibility_button_profile_menu(int context)
+static int button_editor_reset(int context)
 {
-    int selection = 0;
-    while (true)
+    edit_config = active_config;
+    if (context == -1 || !accessibility_playback_context(context))
     {
-        struct simplelist_info list;
-        simplelist_info_init(&list, str(accessibility_playback_context(context) ?
-            LANG_ACCESSIBILITY_PLAYBACK_ACTIONS : LANG_ACCESSIBILITY_INTERFACE_ACTIONS),
-            ACCESSIBILITY_BUTTON_COUNT * ACCESSIBILITY_BUTTON_SLOT_COUNT + 1,
-            (void *)(intptr_t)context);
-        list.selection = selection;
-        list.get_name = button_get_name;
-        list.get_talk = button_speak;
-        if (simplelist_show_list(&list))
-            return MENU_ATTACHED_USB;
-        selection = list.selection;
-        if (selection < 0)
-            return 0;
-        edit_config = active_config;
-        uint8_t (*mapping)[ACCESSIBILITY_BUTTON_SLOT_COUNT] = accessibility_playback_context(context) ?
-            edit_config.playback_buttons : edit_config.buttons;
-        uint8_t (*launches)[ACCESSIBILITY_BUTTON_SLOT_COUNT] = accessibility_playback_context(context) ?
-            edit_config.playback_launch : edit_config.button_launch;
-        if (selection == ACCESSIBILITY_BUTTON_COUNT * ACCESSIBILITY_BUTTON_SLOT_COUNT)
-        {
-            memset(mapping, ACCESSIBILITY_ACTION_SYSTEM, sizeof(edit_config.buttons));
-            memset(launches, 0, sizeof(edit_config.button_launch));
-            accessibility_clean_launch_paths(&edit_config);
-        }
-        else
-        {
-            unsigned int button = selection / ACCESSIBILITY_BUTTON_SLOT_COUNT;
-            unsigned int slot = selection % ACCESSIBILITY_BUTTON_SLOT_COUNT;
-            unsigned int action_count = accessibility_selectable_actions();
-            struct opt_items options[ACCESSIBILITY_ACTION_COUNT + 1];
-            for (unsigned int action = 0; action < action_count; ++action)
-            {
-                int label = physical_label(accessibility_action_at(action));
-                options[action] = (struct opt_items){
-                    (const unsigned char *)str(label), label
-                };
-            }
-            options[action_count] = (struct opt_items){
-                (const unsigned char *)str(LANG_ACCESSIBILITY_SYSTEM_DEFAULT),
-                LANG_ACCESSIBILITY_SYSTEM_DEFAULT
-            };
-            int choice = accessibility_action_index(mapping[button][slot]);
-            if ((unsigned int)choice >= action_count)
-                choice = action_count;
-            if (set_option(str(button_labels[button]), &choice, RB_INT, options,
-                action_count + 1, NULL))
-                return MENU_ATTACHED_USB;
-            if ((unsigned int)choice == action_count)
-                choice = ACCESSIBILITY_ACTION_SYSTEM;
-            else
-                choice = accessibility_action_at(choice);
-            mapping[button][slot] = choice;
-            if (choice == ACCESSIBILITY_ACTION_LAUNCH)
-            {
-                int result = accessibility_select_launch(&launches[button][slot]);
-                if (result == MENU_ATTACHED_USB)
-                    return result;
-                if (result != 1)
-                    continue;
-            }
-            else
-                launches[button][slot] = 0;
-            accessibility_clean_launch_paths(&edit_config);
-        }
-        if (memcmp(&edit_config, &active_config, sizeof(edit_config)))
-        {
-            int result = accessibility_trial(&edit_config);
-            if (result == MENU_ATTACHED_USB)
-                return result;
-        }
+        accessibility_default_buttons(edit_config.buttons);
+        memset(edit_config.button_launch, 0, sizeof(edit_config.button_launch));
     }
-}
-
-static const int button_root_labels[] = {
-    LANG_ACCESSIBILITY_INTERFACE_ACTIONS, LANG_ACCESSIBILITY_PLAYBACK_ACTIONS,
-    LANG_ACCESSIBILITY_HOLD_TIME, LANG_RESET, LANG_ACCESSIBILITY_CONTROLS_GUIDE
-};
-
-static const char *button_root_name(int selected, void *data, char *buffer, size_t length)
-{
-    (void)data;
-    if (selected == 2)
+    if (context == -1 || accessibility_playback_context(context))
     {
-        snprintf(buffer, length, "%s: %u ms", str(button_root_labels[selected]),
-                 (unsigned int)active_config.hold_ms);
-        return buffer;
+        accessibility_default_buttons(edit_config.playback_buttons);
+        memset(edit_config.playback_launch, 0, sizeof(edit_config.playback_launch));
     }
-    return str(button_root_labels[selected]);
+    return button_editor_commit();
 }
-
-static int button_root_speak(int selected, void *data)
+static unsigned int button_editor_hold_time(void) { return active_config.hold_ms; }
+static int button_editor_edit_hold_time(void)
 {
-    (void)data;
-    talk_id(button_root_labels[selected], false);
-    if (selected == 2)
-        talk_value(active_config.hold_ms, UNIT_MS, true);
-    return 0;
+    int hold_ms = active_config.hold_ms;
+    if (set_int((const unsigned char *)str(LANG_ACCESSIBILITY_HOLD_TIME), "ms", UNIT_MS,
+                &hold_ms, NULL, 100, ACCESSIBILITY_BUTTON_HOLD_MIN,
+                ACCESSIBILITY_BUTTON_HOLD_MAX, NULL))
+        return MENU_ATTACHED_USB;
+    edit_config = active_config;
+    edit_config.hold_ms = hold_ms;
+    return button_editor_commit();
 }
-#endif
+static void button_editor_session(bool running) { button_editor_running = running; }
+
+const struct accessibility_button_editor *accessibility_button_editor_get(void)
+{
+    static const struct accessibility_button_editor service = {
+        .version = ACCESSIBILITY_BUTTON_EDITOR_VERSION, .size = sizeof(service),
+        .controls = physical_controls, .control_count = ACCESSIBILITY_BUTTON_COUNT,
+        .text = button_editor_text, .speak = button_editor_speak, .value = button_editor_value,
+        .format = snprintf, .length = strlen,
+        .list_init = simplelist_info_init, .list_show = simplelist_show_list,
+        .default_action = accessibility_default_button_action, .action_label = button_editor_action_label,
+        .action_count = accessibility_selectable_actions, .action_index = accessibility_action_index,
+        .action_at = accessibility_action_at, .choose = button_editor_choose,
+        .binding = button_editor_binding, .launch_name = accessibility_launch_name,
+        .speak_launch = accessibility_speak_launch, .apply = button_editor_apply,
+        .reset = button_editor_reset, .hold_time = button_editor_hold_time,
+        .edit_hold_time = button_editor_edit_hold_time, .session = button_editor_session
+    };
+    accessibility_init();
+    return &service;
+}
 
 int accessibility_buttons_menu(void)
 {
-#ifdef HIBY_R1
-    accessibility_init();
-    int selection = 0;
-    while (true)
-    {
-        struct simplelist_info list;
-        simplelist_info_init(&list, str(LANG_ACCESSIBILITY_BUTTONS), ARRAYLEN(button_root_labels), NULL);
-        list.selection = selection;
-        list.get_name = button_root_name;
-        list.get_talk = button_root_speak;
-        if (simplelist_show_list(&list))
-            return MENU_ATTACHED_USB;
-        selection = list.selection;
-        if (selection < 0)
-            return 0;
-        int result = 0;
-        if (selection == 0 || selection == 1)
-            result = accessibility_button_profile_menu(selection ? CONTEXT_WPS : CONTEXT_STD);
-        else if (selection == 4)
-            result = button_controls_guide();
-        else
-        {
-            edit_config = active_config;
-            if (selection == 2)
-            {
-                int hold_ms = edit_config.hold_ms;
-                if (set_int((const unsigned char *)str(LANG_ACCESSIBILITY_HOLD_TIME), "ms", UNIT_MS,
-                            &hold_ms, NULL, 100, ACCESSIBILITY_BUTTON_HOLD_MIN,
-                            ACCESSIBILITY_BUTTON_HOLD_MAX, NULL))
-                    return MENU_ATTACHED_USB;
-                edit_config.hold_ms = hold_ms;
-            }
-            else if (selection == 3)
-            {
-                memset(edit_config.buttons, ACCESSIBILITY_ACTION_SYSTEM, sizeof(edit_config.buttons));
-                memset(edit_config.button_launch, 0, sizeof(edit_config.button_launch));
-                memset(edit_config.playback_buttons, ACCESSIBILITY_ACTION_SYSTEM,
-                       sizeof(edit_config.playback_buttons));
-                memset(edit_config.playback_launch, 0, sizeof(edit_config.playback_launch));
-                accessibility_clean_launch_paths(&edit_config);
-            }
-            if (memcmp(&edit_config, &active_config, sizeof(edit_config)))
-                result = accessibility_trial(&edit_config);
-        }
-        if (result == MENU_ATTACHED_USB)
-            return result;
-    }
-#else
-    return 0;
-#endif
+    int result = plugin_load(PLUGIN_APPS_DIR "/accessibility_controls.rock", NULL);
+    return result == PLUGIN_USB_CONNECTED ? MENU_ATTACHED_USB : 0;
 }
 
 #else
@@ -2760,6 +2543,8 @@ bool accessibility_handle_button(int button, int context, bool locked, int *acti
     return false;
 }
 bool accessibility_button_is_repeat(void) { return false; }
+bool accessibility_button_override(int button, int context)
+{ (void)button; (void)context; return false; }
 int accessibility_process_pending(int event, int context) { (void)event; (void)context; return 0; }
 
 #endif

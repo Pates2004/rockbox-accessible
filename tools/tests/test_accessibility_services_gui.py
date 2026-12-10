@@ -468,7 +468,7 @@ def prepare_input_layout(executable, expected_hash):
 
 def mapping_contract():
     source = (ROOT / "apps/accessibility.c").read_text(encoding="utf-8")
-    actions = enum_values(source, "accessibility_action")
+    actions = enum_values((ROOT / "apps/accessibility_button_editor.h").read_text(encoding="utf-8"), "accessibility_action")
     slots = enum_values((ROOT / "apps/accessibility_buttons.h").read_text(), "accessibility_button_slot")
     strokes = enum_values((ROOT / "apps/accessibility_gesture.h").read_text(), "accessibility_stroke")
     require('#define ACCESSIBILITY_HEADER "RBACCESSIBILITY:11\\n"' in source and
@@ -2020,9 +2020,9 @@ def rapid_wrap_speech(text, labels, key, clicks):
 
 def rapid_wrap_profile(data):
     parsed = parse_mapping_profile(data)
-    source = (ROOT / "apps/accessibility.c").read_text(encoding="utf-8")
-    declaration = re.search(r'physical_buttons\[ACCESSIBILITY_BUTTON_COUNT\]\s*=\s*\{([^}]+)\}', source)
-    require(declaration is not None and re.findall(r'BUTTON_\w+', declaration[1]) ==
+    source = (ROOT / "apps/accessibility_button_map.h").read_text(encoding="utf-8")
+    r1 = source.split("#ifdef HIBY_R1\n", 1)[1].split("#elif", 1)[0]
+    require(re.findall(r'\{(BUTTON_\w+),', r1) ==
             ["BUTTON_POWER", "BUTTON_PLAY", "BUTTON_NEXT", "BUTTON_VOL_UP", "BUTTON_VOL_DOWN"],
             "Actual rapid navigation physical button indexes changed")
     masks = input_button_contract()
@@ -3793,6 +3793,7 @@ class HarnessTests(unittest.TestCase):
         source = (ROOT / "apps/accessibility.c").read_text(encoding="utf-8")
         button_source = (ROOT / "apps/accessibility_buttons.h").read_text(encoding="utf-8")
         gesture_source = (ROOT / "apps/accessibility_gesture.h").read_text(encoding="utf-8")
+        action_source = (ROOT / "apps/accessibility_button_editor.h").read_text(encoding="utf-8")
         for old, new in (
                 ('ACCESSIBILITY_HEADER "RBACCESSIBILITY:11\\n"', 'ACCESSIBILITY_HEADER "RBACCESSIBILITY:9\\n"'),
                 ('ACCESSIBILITY_V9_HEADER "RBACCESSIBILITY:9\\n"', 'ACCESSIBILITY_V9_HEADER "RBACCESSIBILITY:8\\n"'),
@@ -3806,10 +3807,13 @@ class HarnessTests(unittest.TestCase):
                 ("ACCESSIBILITY_ACTION_SUMMARY,", "ACCESSIBILITY_ACTION_SUMMARY = 22,"),
                 ("ACCESSIBILITY_ACTION_SYSTEM = ACCESSIBILITY_ACTION_COUNT",
                  "ACCESSIBILITY_ACTION_SYSTEM = 23")):
-            changed = source.replace(old, new)
-            self.assertNotEqual(changed, source)
+            subject = action_source if old.startswith("ACCESSIBILITY_ACTION_") else source
+            changed = subject.replace(old, new)
+            self.assertNotEqual(changed, subject)
+            updated_core = source if subject is action_source else changed
+            updated_actions = changed if subject is action_source else action_source
             with self.subTest(replacement=new), \
-                 mock.patch.object(Path, "read_text", side_effect=[changed, button_source, gesture_source]), \
+                 mock.patch.object(Path, "read_text", side_effect=[updated_core, updated_actions, button_source, gesture_source]), \
                  self.assertRaises(AssertionError):
                 mapping_contract()
 
@@ -3877,7 +3881,7 @@ class HarnessTests(unittest.TestCase):
         settings = (ROOT / "apps/menus/settings_menu.c").read_text(encoding="utf-8")
         display = (ROOT / "apps/menus/display_menu.c").read_text(encoding="utf-8")
         self.assertRegex(settings, r'#if defined\(HAVE_TOUCHSCREEN\) && defined\(HAVE_ESPEAK\)\s*'
-                         r'&touchscreen_menu,\s*#ifdef HIBY_R1\s*&accessibility_buttons_item,\s*#endif\s*#endif')
+                         r'&touchscreen_menu,\s*#endif\s*#ifdef HAVE_ESPEAK\s*&accessibility_buttons_item,\s*#endif')
         self.assertEqual(menu_items(display, "display_menu"), [
             "lcd_settings", "lcd_remote_settings", "scroll_settings_menu", "peak_meter_menu", "codepage_setting",
             "touchscreen_menu"])
@@ -3969,12 +3973,14 @@ class HarnessTests(unittest.TestCase):
                 system_input_rows(invalid, labels)
 
     def test_physical_button_rows_match_source_buttons_slots_and_reset_tail(self):
-        source = (ROOT / "apps/accessibility.c").read_text(encoding="utf-8")
-        for name, expected in (("button_labels", tuple(row[0] for row in BUTTON_ROWS[:20:4])),
-                               ("press_labels", tuple(row[1] for row in BUTTON_ROWS[:4]))):
-            declaration = re.search(r'static const int ' + name + r'\[[^]]*\]\s*=\s*\{(.*?)\};', source, re.DOTALL)
-            self.assertIsNotNone(declaration)
-            self.assertEqual(tuple(re.findall(r'LANG_[A-Z_0-9]+', declaration[1])), expected)
+        source = (ROOT / "apps/plugins/lib/accessibility_controls_ui.c").read_text(encoding="utf-8")
+        mapping = (ROOT / "apps/accessibility_button_map.h").read_text(encoding="utf-8")
+        r1 = mapping.split("#ifdef HIBY_R1\n", 1)[1].split("#elif", 1)[0]
+        self.assertEqual(tuple(re.findall(r'LANG_ACCESSIBILITY_BUTTON_[A-Z_]+', r1)),
+                         tuple(row[0] for row in BUTTON_ROWS[:20:4]))
+        declaration = re.search(r'static const int press_labels\[[^]]*\]\s*=\s*\{(.*?)\};', source, re.DOTALL)
+        self.assertIsNotNone(declaration)
+        self.assertEqual(tuple(re.findall(r'LANG_[A-Z_0-9]+', declaration[1])), tuple(row[1] for row in BUTTON_ROWS[:4]))
         self.assertIn('LANG_ACCESSIBILITY_INTERFACE_ACTIONS', source)
         self.assertIn('LANG_ACCESSIBILITY_PLAYBACK_ACTIONS', source)
         self.assertEqual(len(BUTTON_ROWS), 21)

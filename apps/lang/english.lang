@@ -23720,3 +23720,438 @@
     rg35xxh: "Some entries could not be displayed"
   </voice>
 </phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_BUTTON_SELECT
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Select button"
+  </source>
+  <dest>
+    *: "Select button"
+  </dest>
+  <voice>
+    *: "Select button"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_BUTTON_START
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Start button"
+  </source>
+  <dest>
+    *: "Start button"
+  </dest>
+  <voice>
+    *: "Start button"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_BUTTON_A
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "A button"
+  </source>
+  <dest>
+    *: "A button"
+  </dest>
+  <voice>
+    *: "A button"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_BUTTON_B
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "B button"
+  </source>
+  <dest>
+    *: "B button"
+  </dest>
+  <voice>
+    *: "B button"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_BUTTON_X
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "X button"
+  </source>
+  <dest>
+    *: "X button"
+  </dest>
+  <voice>
+    *: "X button"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_BUTTON_Y
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Y button"
+  </source>
+  <dest>
+    *: "Y button"
+  </dest>
+  <voice>
+    *: "Y button"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_BUTTON_UP
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Up button"
+  </source>
+  <dest>
+    *: "Up button"
+  </dest>
+  <voice>
+    *: "Up button"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_BUTTON_DOWN
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Down button"
+  </source>
+  <dest>
+    *: "Down button"
+  </dest>
+  <voice>
+    *: "Down button"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_BUTTON_LEFT
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Left button"
+  </source>
+  <dest>
+    *: "Left button"
+  </dest>
+  <voice>
+    *: "Left button"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_BUTTON_RIGHT
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Right button"
+  </source>
+  <dest>
+    *: "Right button"
+  </dest>
+  <voice>
+    *: "Right button"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_BUTTON_L1
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "L1 button"
+  </source>
+  <dest>
+    *: "L1 button"
+  </dest>
+  <voice>
+    *: "L1 button"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_BUTTON_R1
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "R1 button"
+  </source>
+  <dest>
+    *: "R1 button"
+  </dest>
+  <voice>
+    *: "R1 button"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_BUTTON_L2
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "L2 button"
+  </source>
+  <dest>
+    *: "L2 button"
+  </dest>
+  <voice>
+    *: "L2 button"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_BUTTON_R2
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "R2 button"
+  </source>
+  <dest>
+    *: "R2 button"
+  </dest>
+  <voice>
+    *: "R2 button"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_BUTTON_GUIDE
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Function button"
+  </source>
+  <dest>
+    *: "Function button"
+  </dest>
+  <voice>
+    *: "Function button"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_BUTTON_OFF
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Off button"
+  </source>
+  <dest>
+    *: "Off button"
+  </dest>
+  <voice>
+    *: "Off button"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_MEDIA_PLAY
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Media play/pause button"
+  </source>
+  <dest>
+    *: "Media play/pause button"
+  </dest>
+  <voice>
+    *: "Media play/pause button"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_MEDIA_PREVIOUS
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Media previous button"
+  </source>
+  <dest>
+    *: "Media previous button"
+  </dest>
+  <voice>
+    *: "Media previous button"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_MEDIA_NEXT
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Media next button"
+  </source>
+  <dest>
+    *: "Media next button"
+  </dest>
+  <voice>
+    *: "Media next button"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_LEFT_STICK_UP
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Left stick up"
+  </source>
+  <dest>
+    *: "Left stick up"
+  </dest>
+  <voice>
+    *: "Left stick up"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_LEFT_STICK_DOWN
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Left stick down"
+  </source>
+  <dest>
+    *: "Left stick down"
+  </dest>
+  <voice>
+    *: "Left stick down"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_LEFT_STICK_LEFT
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Left stick left"
+  </source>
+  <dest>
+    *: "Left stick left"
+  </dest>
+  <voice>
+    *: "Left stick left"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_LEFT_STICK_RIGHT
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Left stick right"
+  </source>
+  <dest>
+    *: "Left stick right"
+  </dest>
+  <voice>
+    *: "Left stick right"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_LEFT_STICK_CLICK
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Left stick click"
+  </source>
+  <dest>
+    *: "Left stick click"
+  </dest>
+  <voice>
+    *: "Left stick click"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_RIGHT_STICK_UP
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Right stick up"
+  </source>
+  <dest>
+    *: "Right stick up"
+  </dest>
+  <voice>
+    *: "Right stick up"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_RIGHT_STICK_DOWN
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Right stick down"
+  </source>
+  <dest>
+    *: "Right stick down"
+  </dest>
+  <voice>
+    *: "Right stick down"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_RIGHT_STICK_LEFT
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Right stick left"
+  </source>
+  <dest>
+    *: "Right stick left"
+  </dest>
+  <voice>
+    *: "Right stick left"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_RIGHT_STICK_RIGHT
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Right stick right"
+  </source>
+  <dest>
+    *: "Right stick right"
+  </dest>
+  <voice>
+    *: "Right stick right"
+  </voice>
+</phrase>
+
+<phrase>
+  id: LANG_ACCESSIBILITY_RIGHT_STICK_CLICK
+  desc: Shared physical controls editor
+  user: core
+  <source>
+    *: "Right stick click"
+  </source>
+  <dest>
+    *: "Right stick click"
+  </dest>
+  <voice>
+    *: "Right stick click"
+  </voice>
+</phrase>

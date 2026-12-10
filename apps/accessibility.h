@@ -41,6 +41,7 @@ bool accessibility_set_curtain_state(bool enabled, bool announce);
 bool accessibility_curtain_escape(int button);
 void accessibility_curtain_clear_queue(void);
 bool accessibility_handle_button(int button, int context, bool locked, int *action);
+bool accessibility_button_override(int raw, int context);
 bool accessibility_button_is_repeat(void);
 int accessibility_default_button_action(int button, int context, bool held_release);
 int accessibility_process_pending(int event, int context);

@@ -454,7 +454,7 @@ class HibyR1KeymapTests(unittest.TestCase):
         ])
         touchscreen = without_includes(source("apps/keymaps/keymap-touchscreen.c"))
         touchscreen = touchscreen.replace("button_context_", "touch_button_context_")
-        harness = PREAMBLE + headers + espeak_projection(action[types_start:types_end]) + MOCKS
+        harness = PREAMBLE + headers + "\n#define HAVE_GLOBAL_ACCESSIBILITY_VOLUME\n" + espeak_projection(action[types_start:types_end]) + MOCKS
         harness += re.search(r"^#define KEYCLICK_DURATION [^\n]+",
                              source("apps/settings.h"), re.MULTILINE)[0] + "\n"
         misc = source("apps/misc.c")
@@ -467,11 +467,14 @@ class HibyR1KeymapTests(unittest.TestCase):
                             "accessibility_physical_button", "accessibility_default_button_action"}
         harness += "\n".join(espeak_projection(function(action, name)) if name in espeak_functions
                              else function(action, name) for name in lookup_functions)
-        control_labels = function(source("apps/accessibility.c"), "button_default_label")
-        language_labels = sorted(set(re.findall(r'\bLANG_[A-Z0-9_]+', control_labels)))
+        control_labels = function(source("apps/plugins/lib/accessibility_controls_ui.c"), "button_default_label")
+        control_map = source("apps/accessibility_button_map.h")
+        control_header = source("apps/accessibility_button_editor.h")
+        language_labels = sorted(set(re.findall(r'\bLANG_[A-Z0-9_]+', control_labels + control_map)))
         harness += "\nenum {" + ",".join(f"{name}={10000 + index}" for index, name in
                                          enumerate(language_labels)) + "};\n"
         harness += without_includes(source("apps/accessibility_buttons.h"))
+        harness += without_includes(control_header) + without_includes(control_map)
         harness += control_labels
         harness += ("int test_control_label(int button, int slot, int context, bool unassigned)"
                     " { return button_default_label(button, slot, context, unassigned); }\n")

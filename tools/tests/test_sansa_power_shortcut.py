@@ -47,6 +47,16 @@ static struct { bool accessibility_shortcut_enabled, hold_lr_for_scroll_in_list;
 static long current_tick;
 static int queued_button, observed_timeout, reads, activations;
 static bool speech, fail_service;
+static bool accessibility_forced_lock, accessibility_custom_click, owned_override;
+bool accessibility_button_override(int button, int context)
+{ CHECK(button == BUTTON_POWER); (void)context; return owned_override; }
+int accessibility_adjust_timeout(int timeout) { return timeout; }
+void accessibility_reset(void) {}
+void accessibility_cancel_touch(void) {}
+bool accessibility_handle_button(int button, int context, bool locked, int *action)
+{ (void)button; (void)context; (void)locked; (void)action; return false; }
+bool accessibility_button_is_repeat(void) { return false; }
+static void keyclick_click_physical(int action, bool repeat) { (void)action; (void)repeat; }
 long button_get_w_tmo(int timeout) { observed_timeout=timeout; ++reads; return queued_button; }
 intptr_t button_get_data(void) { return 0; }
 static bool accessibility_services_activate(void)
@@ -69,7 +79,7 @@ static void fresh(void)
     global_settings.accessibility_shortcut_enabled=true;
     accessibility_power_reset(&accessibility_power);
     accessibility_power_pending_button=BUTTON_NONE;
-    current_tick=0;reads=activations=0;speech=fail_service=false;
+    current_tick=0;reads=activations=0;speech=fail_service=owned_override=false;
 }
 static int event(int context,int button,int ticks,int timeout)
 {
@@ -194,6 +204,9 @@ int main(void)
     fresh();current_tick=1000;click(CONTEXT_STD);current_tick=20;
     CHECK(event(CONTEXT_STD,BUTTON_NONE,0,0)==ACTION_NONE && !activations);
     triple(CONTEXT_STD);CHECK(activations==1);
+    fresh();owned_override=true;
+    CHECK(event(CONTEXT_STD,BUTTON_POWER,1,0)==ACTION_STD_CANCEL);
+    CHECK(!activations); /* Shared editor owns this key; no second recognizer. */
     puts("PASS: native input, both-edge fallback, triple toggle, hold, wait, context, timeout and failures");
     return 0;
 }
@@ -221,7 +234,7 @@ class SansaPowerShortcutTests(unittest.TestCase):
                     'static bool accessibility_power_allowed(', 'static bool accessibility_power_filter(',
                     'static inline void update_screen_has_lock(', 'static inline int action_code_worker(',
                     'static inline int get_next_context(', 'static inline void action_code_lookup(',
-                    'static inline int update_action_last(', 'static void init_act_cur(', 'static int get_action_worker('))
+                    'static inline int update_action_last(', 'static void init_act_cur(', 'static int accessibility_finish_button(', 'static int get_action_worker('))
                 harness+=MAIN
                 source=area/(target+'.c');source.write_text(harness,encoding='utf-8')
                 binary=source.with_suffix('.exe' if os.name=='nt' else '.out')

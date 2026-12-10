@@ -49,7 +49,7 @@
 #include "talk.h"
 #include "audio.h"
 #include "settings.h"
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
+#ifdef HAVE_ESPEAK
 #include "accessibility.h"
 #endif
 #if defined(HIBY_R1) && defined(HAVE_ESPEAK)
@@ -1150,7 +1150,7 @@ bool keyclick_list_boundary_enabled(void)
 
 static bool keyclick_source_enabled(unsigned int source)
 {
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
+#ifdef HAVE_ESPEAK
     if (!(accessibility_keyclick_sources() & source))
         return false;
 #else
@@ -1261,7 +1261,7 @@ void keyclick_click(bool rawbutton, int action)
     }
 #endif
 
-#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)
+#ifdef HAVE_ESPEAK
     unsigned int source = (button & BUTTON_TOUCHSCREEN) ?
         KEYCLICK_SOURCE_GESTURE : KEYCLICK_SOURCE_PHYSICAL;
     do_beep = do_beep && (accessibility_keyclick_sources() & source);

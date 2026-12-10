@@ -451,8 +451,7 @@ int main(void)
     return 0;
 }
 ''', encoding="utf-8")
-        for name, flags in (("unsupported", []), ("no-espeak", ["-DHAVE_TOUCHSCREEN"]),
-                            ("no-touchscreen", ["-DHAVE_ESPEAK"])):
+        for name, flags in (("unsupported", []), ("no-espeak", ["-DHAVE_TOUCHSCREEN"])):
             executable = cls.area / (name + (".exe" if os.name == "nt" else ""))
             cls.compile(compiler, name, stub_host, executable, flags)
             cls.executables[name] = executable
@@ -530,7 +529,7 @@ int main(void)
         self.scenario("cancel")
 
     def test_unsupported_espeak_and_touchscreen_stubs_are_inert(self):
-        for configuration in ("unsupported", "no-espeak", "no-touchscreen"):
+        for configuration in ("unsupported", "no-espeak"):
             with self.subTest(configuration=configuration):
                 result = subprocess.run([str(self.executables[configuration])],
                                         text=True, capture_output=True, timeout=15)

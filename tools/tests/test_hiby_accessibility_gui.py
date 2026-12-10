@@ -794,7 +794,7 @@ class HarnessUnitTests(unittest.TestCase):
         from test_accessibility_services_gui import enum_values
         source = (ROOT / "apps/accessibility.c").read_text(encoding="utf-8")
         header = re.search(r'#define ACCESSIBILITY_HEADER "RBACCESSIBILITY:([1-9][0-9]*)\\n"', source)
-        maximum = re.search(r'#define ACCESSIBILITY_CONFIG_MAX ([1-9][0-9]*)u?\b', source)
+        maximum = re.search(r'#define ACCESSIBILITY_CONFIG_MAX \(([1-9][0-9]*)u?\b', source)
         paths = re.search(r'#define ACCESSIBILITY_LAUNCH_PATHS ([1-9][0-9]*)\b', source)
         self.assertIsNotNone(header)
         self.assertIsNotNone(maximum)
@@ -802,7 +802,7 @@ class HarnessUnitTests(unittest.TestCase):
         self.assertEqual(int(header[1]), ACCESSIBILITY_CONFIG_VERSION)
         self.assertEqual(int(maximum[1]), ACCESSIBILITY_CONFIG_MAX)
         self.assertEqual(int(paths[1]), ACCESSIBILITY_PLUGIN_PATH_COUNT)
-        actions = enum_values(source, "accessibility_action")
+        actions = enum_values((ROOT / "apps/accessibility_button_editor.h").read_text(encoding="utf-8"), "accessibility_action")
         self.assertEqual(actions["ACCESSIBILITY_ACTION_LAUNCH"], ACCESSIBILITY_LAUNCH_ACTION)
         self.assertEqual(actions["ACCESSIBILITY_ACTION_SYSTEM"], ACCESSIBILITY_SYSTEM_ACTION)
         self.assertEqual([actions["ACCESSIBILITY_ACTION_" + name]

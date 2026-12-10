@@ -486,6 +486,40 @@ static void sender_case(bool explicit_reply)
 }
 #endif
 
+#ifdef HAVE_BUTTON_AUXILIARY
+static void auxiliary_case(void)
+{
+    CHECK(!BUTTON_IS_AUXILIARY(SYS_TIMEOUT));
+    CHECK(!BUTTON_IS_AUXILIARY(BUTTON_REDRAW));
+    CHECK(!BUTTON_IS_AUXILIARY(BUTTON_MULTIMEDIA_PLAYPAUSE));
+    CHECK(!BUTTON_IS_AUXILIARY(SYS_POWEROFF | BUTTON_AUXILIARY(0)));
+    CHECK(!BUTTON_IS_AUXILIARY(BUTTON_REDRAW | BUTTON_AUXILIARY(0)));
+    reset_queue(0);
+    queue_post(&button_queue, SYS_POWEROFF | BUTTON_AUXILIARY(0), INTPTR_MIN + 555);
+    CHECK(button_get(false) == (SYS_POWEROFF | BUTTON_AUXILIARY(0)));
+    CHECK(button_get_data() == INTPTR_MIN + 555);
+    for (unsigned int index = 0; index < 11; ++index)
+    {
+        reset_queue(QUEUE_LENGTH - 1);
+        queue_post(&button_queue, BUTTON_AUXILIARY(index), 11);
+        queue_post(&button_queue, BUTTON_AUXILIARY(index) | BUTTON_REPEAT, 12);
+        queue_post(&button_queue, BUTTON_AUXILIARY(index) | BUTTON_REL, 13);
+        queue_post(&button_queue, SYS_POWEROFF, payload(index));
+        CHECK(button_get_w_tmo(20) == SYS_POWEROFF);
+        CHECK(button_get_data() == payload(index));
+        CHECK(button_get(false) == BUTTON_NONE);
+        queue_post(&button_queue, BUTTON_AUXILIARY(index) | BUTTON_REL, 17);
+        CHECK(button_get_w_tmo_with_auxiliary(0) == (BUTTON_AUXILIARY(index) | BUTTON_REL));
+        CHECK(button_get_data() == 17);
+    }
+    reset_queue(0);
+    for (unsigned int index = 0; index < QUEUE_LENGTH - 1; ++index)
+        queue_post(&button_queue, BUTTON_AUXILIARY(index % 11), index);
+    queue_post(&button_queue, SYS_USB_DISCONNECTED, INTPTR_MIN + 777);
+    CHECK(button_get(false) == SYS_USB_DISCONNECTED);
+    CHECK(button_get_data() == INTPTR_MIN + 777 && !overflow_checks);
+}
+#endif
 int main(int argc, char **argv)
 {
     CHECK(argc == 2);
@@ -496,6 +530,9 @@ int main(int argc, char **argv)
     else if (!strcmp(argv[1], "clear-pressed-scope")) clear_pressed_scope_case();
     else if (!strcmp(argv[1], "clear-pressed-producer")) clear_pressed_producer_case();
     else if (!strcmp(argv[1], "clear-pressed-negative")) clear_pressed_negative_case();
+#ifdef HAVE_BUTTON_AUXILIARY
+    else if (!strcmp(argv[1], "auxiliary")) auxiliary_case();
+#endif
 #ifdef HAVE_EXTENDED_MESSAGING_AND_NAME
     else if (!strcmp(argv[1], "senders-reply")) sender_case(true);
     else if (!strcmp(argv[1], "senders-auto")) sender_case(false);
@@ -526,8 +563,9 @@ def fixture(sources):
         "queue_post", "queue_count", "queue_full", "queue_wait_w_tmo", "queue_remove_except"))
     unit += "\n#ifdef HAVE_EXTENDED_MESSAGING_AND_NAME\n" + function(queue, "queue_reply") + "#endif\n"
     unit += "\n".join(function(buttons, name) for name in (
-        "button_queue_post", "button_queue_count", "button_get_w_tmo", "button_get", "button_get_data",
+        "button_queue_post", "button_queue_count", "button_get_filtered", "button_get_w_tmo", "button_get", "button_get_data",
         "button_clear_queue_preserve_events", "button_clear_pressed"))
+    unit += "\n#ifdef HAVE_BUTTON_AUXILIARY\n" + function(buttons, "button_get_w_tmo_with_auxiliary") + "\n#endif\n"
     return unit + CASES
 
 
@@ -551,13 +589,15 @@ class ButtonQueueFilterTests(unittest.TestCase):
             compiler = shlex.split(os.environ.get("CC", "cc"))
             if not compiler or not shutil.which(compiler[0]):
                 raise RuntimeError("A native C compiler is required; run under WSL")
-            for variant in ("plain", "extended"):
+            for variant in ("plain", "extended", "auxiliary"):
                 binary = cls.area / variant
                 command = compiler + ["-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                     "-Wno-unused-function", "-fsanitize=undefined", "-fno-sanitize-recover=all",
                     str(generated), "-o", str(binary)]
                 if variant == "extended":
                     command.append("-DHAVE_EXTENDED_MESSAGING_AND_NAME")
+                elif variant == "auxiliary":
+                    command.append("-DHAVE_BUTTON_AUXILIARY")
                 result = subprocess.run(command, capture_output=True, text=True, timeout=45)
                 record = {"kind": "compile", "variant": variant, "command": command,
                           "exit": result.returncode, "stdout": result.stdout, "stderr": result.stderr,
@@ -582,7 +622,7 @@ class ButtonQueueFilterTests(unittest.TestCase):
         expected = unittest.defaultTestLoader.getTestCaseNames(cls)
         passed = (cls.setup_error is None and stable and not cls.failed_tests
                   and sorted(cls.completed_methods) == sorted(expected)
-                  and len(cls.binaries) == 2 and len(cls.runs) == 18
+                  and len(cls.binaries) == 3 and len(cls.runs) == 20
                   and all(record["passed"] for record in cls.runs))
         report = {"source_project": str(ROOT), "source_hashes_before": cls.hashes,
                   "source_hashes_after": after, "sources_stable": stable,
@@ -652,6 +692,9 @@ class ButtonQueueFilterTests(unittest.TestCase):
 
     def test_old_clear_pressed_control_matches_scope_but_loses_shutdown(self):
         self.run_case("clear-pressed-negative")
+
+    def test_auxiliary_events_are_hidden_from_raw_plugins_and_keep_system_payloads(self):
+        self.run_case("auxiliary", ("auxiliary",))
 
 
 if __name__ == "__main__":

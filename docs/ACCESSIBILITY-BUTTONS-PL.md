@@ -1,4 +1,46 @@
-# Ustawienia przycisków fizycznych HiBy R1
+# Ustawienia przycisków fizycznych
+
+Pełny edytor jest wspólny dla kompilacji ze zintegrowanym Mespeakiem, także
+bez ekranu dotykowego. Ma profile interfejsu i odtwarzania, pojedyncze,
+podwójne, potrójne naciśnięcie i przytrzymanie, odczytywane opisy, uruchamianie
+aplikacji i ekranów, czas przytrzymania, 20-sekundowe próby z wycofaniem oraz
+reset. Niedostępne akcje są ukryte, a aliasy przycisku pojawiają się raz.
+Pluginy z własnym sterowaniem zachowują je; kombinacje ratunkowe pozostają dostępne.
+
+Interfejs edytora jest dołączonym modułem `accessibility_controls.rock`, otwieranym
+z ustawień Systemu. Pozwala to zmieścić pełną funkcjonalność na małych odtwarzaczach.
+Instaluj całą paczkę z odpowiadającymi jej pluginami: nowe źródła używają ABI `0xe008`
+i odrzucają starsze moduły. Samo działanie przypisań i zapis ustawień pozostają w rdzeniu.
+Gesty i przeglądanie dotykowe mają osobne ustawienia na sprzęcie z dotykiem.
+Zaawansowany dodatek Key Remapper pozostaje osobnym narzędziem.
+Przypisania dostępności są przetwarzane przed standardową mapą klawiszy,
+którą zmienia Key Remapper.
+Kompilacje Mespeaka dla natywnych Clip+ i Clip Zip wybierają optymalizację
+rozmiaru `-Oz`, jeśli kompilator ją obsługuje. Zostaje zachowany limit 1 MiB
+starszych bootloaderów; sam udany link nie potwierdza zmieszczenia obrazu.
+
+RG35XX H udostępnia 30 wejść: Select, Start, A/B/X/Y, krzyżak, L1/R1/L2/R2,
+głośność, Function/Guide, cztery kierunki i klik każdego analoga oraz trzy
+przyciski multimedialne przekazywane przez system. Oba analogi są domyślnie
+całkowicie nieprzypisane i niezależne od krzyżaka. Nieprzypisany analog nie ma
+zastępczej akcji; jego niewykorzystane podwójne i potrójne naciśnięcia nie
+opóźniają przypisanej akcji pojedynczej. Kierunki są cyfrowe, ze strefą martwą
+i histerezą, bez proporcjonalnego ruchu wskaźnika.
+
+Fabrycznie trzy razy Select uruchamia grupę dostępności, początkowo Talkbox,
+także przy wyłączonej mowie. Przypisanie można zmienić; reset je przywraca.
+Power należy do systemu. W Windows skrót to trzy razy F; F1–F5 symulują lewy
+analog góra/dół/lewo/prawo/klik, F6–F10 prawy, a F11 Function/Guide. Menu dotyku
+nie ma. F12 otwiera pomoc symulatora. Faktyczne wejścia kontrolera, w tym kliki, wymagają prób na konsoli
+i zależą od mapowania CFW/SDL. Inne porty pokazują dostępne standardowe przyciski;
+porty eksperymentalne nadal wymagają dotychczasowej jawnej flagi.
+
+Poza HiBy zapis używa v12 z identyfikatorem modelu i liczbą wejść; obcy profil
+jest odrzucany. Starsze profile dotykowe zachowują gesty bez importowania
+wcześniej nieaktywnych przypisań HiBy jako przycisków innego urządzenia.
+HiBy R1 nadal zapisuje v11 i odczytuje v1–v11.
+
+## Sterowanie i zgodność HiBy R1
 
 Ustawienia → Ustawienia ogólne → System → Ustawienia przycisków fizycznych.
 System zawiera kolejno ustawienia ekranu dotykowego, ustawienia przycisków

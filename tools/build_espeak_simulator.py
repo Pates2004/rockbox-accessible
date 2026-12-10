@@ -236,7 +236,7 @@ def main():
     elif arguments.target == "hibyr1":
         version = "0ed3734e5e-espeak-r34-hibyr1-" + ("win-alpha20-20261025" if windows else "alpha15-20261023")
     elif arguments.target == "rg35xxh":
-        version = "mespeak-r49-rg35xxh-" + ("win-" if windows else "") + "alpha1-20261207"
+        version = "mespeak-r49-rg35xxh-" + ("win-" if windows else "") + "alpha2-20261210"
     if provenance.get('delivery_version') == 'r49':
         version = "mespeak-r49-" + target_slug + ("-win-" if windows else "-") + "alpha1-20261207"
     if arguments.version:
@@ -333,6 +333,7 @@ def main():
                 shutil.copy2(ROOT / "docs" / name, release / name)
         if arguments.target != "hibyr1":
             for name in ("RADIO-DYNAMIC.md", "RADIO-DYNAMIC-PL.md",
+                         "ACCESSIBILITY-BUTTONS.md", "ACCESSIBILITY-BUTTONS-PL.md",
                          "ACCESSIBILITY-LISTS.md", "ACCESSIBILITY-LISTS-PL.md",
                          "ACCESSIBILITY-SHORTCUT.md", "ACCESSIBILITY-SHORTCUT-PL.md"):
                 shutil.copy2(ROOT / "docs" / name, release / name)
@@ -362,7 +363,7 @@ def main():
              for item in sorted(release.rglob("*")) if item.is_file()}
     (release / "manifest.json").write_text(json.dumps({"engine_revision": revision,
         "sonic_revision": "fbf75c3d6d846bad3bb3d456cbc5d07d9fd8c104",
-        "version": environment["VERSION"], "plugin_abi": 0xe007,
+        "version": environment["VERSION"], "plugin_abi": 0xe008,
         "rockbox_revision": subprocess.check_output(
             ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip(),
         "target": arguments.target, "default_profile": "standard-en",

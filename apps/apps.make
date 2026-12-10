@@ -9,6 +9,18 @@
 INCLUDES += -I$(APPSDIR) $(patsubst %,-I$(APPSDIR)/%,$(subst :, ,$(APPEXTRA)))
 SRC += $(call preprocess, $(APPSDIR)/SOURCES)
 
+ifeq ($(ESPEAK),1)
+# The physical editor is shared with non-touch targets. Keep its unused touch
+# UI/recognizer routines out of small native firmware, with normal linker GC.
+CORE_GCSECTIONS := 1
+ACCESSIBILITY_OBJS := $(addprefix $(BUILDDIR)/apps/,accessibility.o accessibility_gesture.o accessibility_buttons.o accessibility_typing.o accessibility_touch.o)
+$(ACCESSIBILITY_OBJS): CFLAGS += -ffunction-sections -fdata-sections
+$(ACCESSIBILITY_OBJS): $(APPSDIR)/apps.make
+ACCESSIBILITY_RUNTIME_OBJS := $(addprefix $(BUILDDIR)/lib/espeak/native/,native_runtime.o native_text.o)
+$(ACCESSIBILITY_RUNTIME_OBJS): CFLAGS += -ffunction-sections -fdata-sections
+$(ACCESSIBILITY_RUNTIME_OBJS): $(APPSDIR)/apps.make
+endif
+
 # apps/features.txt is a file that (is preprocessed and) lists named features
 # based on defines in the config-*.h files. The named features will be passed
 # to genlang and thus (translated) phrases can be used based on those names.

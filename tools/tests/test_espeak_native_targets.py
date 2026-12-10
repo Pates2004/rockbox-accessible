@@ -310,6 +310,17 @@ class EspeakConfigureTests(unittest.TestCase):
         self.assertEqual(set(configuration), set(variables), result.stdout)
         return {name: shlex.split(value) for name, value in configuration.items()}
 
+    def test_native_sansa_uses_size_optimization_when_supported(self):
+        probe = subprocess.run([self.arm_prefix + "gcc", "-Oz", "-x", "c", "-c",
+                                "-o", os.devnull, "-"], input="int size_probe;\n",
+                               capture_output=True, text=True, timeout=30)
+        for target in NATIVE_TARGETS:
+            with self.subTest(target=target):
+                _, makefile = self.configured(target, thumb=True)
+                options = self.engine_configuration(makefile)["GCCOPTS"]
+                self.assertIn("-Oz" if probe.returncode == 0 else "-Os", options)
+                self.assertNotIn("-flto", options)
+
     def rejected(self, target, build_type="N"):
         directory, result = self.configure(target, build_type)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
@@ -363,8 +374,9 @@ class EspeakConfigureTests(unittest.TestCase):
                     self.assertNotIn("-Wstrict-prototypes", host_flags)
                     for flags in (configuration["GCCOPTS"], host_flags):
                         self.assertEqual("-mthumb-interwork" in flags, thumb)
-                    self.assertEqual(configuration["ESPEAK_CXXFLAGS"], ["-Os", "-g"])
-                    self.assertEqual(configuration["ESPEAK_CFLAGS"], ["-Os", "-g"])
+                    size_mode = "-Oz" if "-Oz" in configuration["GCCOPTS"] else "-Os"
+                    self.assertEqual(configuration["ESPEAK_CXXFLAGS"], [size_mode, "-g"])
+                    self.assertEqual(configuration["ESPEAK_CFLAGS"], [size_mode, "-g"])
                     if thumb:
                         arguments = [*cpp_compiler[1:], *host_flags,
                                      *configuration["ESPEAK_CXXFLAGS"], "-MMD", "-MP", "-c",

@@ -572,6 +572,14 @@ real-time speed, remaining memory, stack high-water and recording/playback need
 physical Clip+/Clip Zip tests. Legacy source produces GCC warnings; successful
 compilation does not establish absence of defects or safety for arbitrary input.
 
+Native engine admission/readiness guards live in `native/native_guard.c`.
+Their IRQ/atomic logic is unchanged; isolating classic ARM IRQ instructions lets
+the allocator and file adapter retain Thumb code. Native Sansa configuration
+also probes compiler support for `-Oz`, which the engine build honors. These
+size changes preserve the older loaders' 1 MiB image limit. The bounded-adapter
+validator accepts `--engine-optimize Oz` to compare actual PL/EN PCM against its
+independent `-O2` host backend; this does not establish physical player timing.
+
 The three reproduced numeric overflows in `wavegen.cpp` are now fixed with
 explicit modulo-2^32 arithmetic, not saturation or changed waveform scaling:
 

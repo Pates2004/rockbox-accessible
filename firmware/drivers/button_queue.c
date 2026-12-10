@@ -215,10 +215,35 @@ void button_clear_pressed(void)
     queue_remove_except(&button_queue, BUTTON_REL | SYS_EVENT, SYS_TIMEOUT);
 }
 
-long button_get_w_tmo(int ticks)
+static long button_get_filtered(int ticks, bool auxiliary)
 {
     struct queue_event ev;
-    button_queue_wait(&ev, ticks);
+    const long started = current_tick;
+    const int original_timeout = ticks;
+    do
+    {
+        button_queue_wait(&ev, ticks);
+#ifdef HAVE_BUTTON_AUXILIARY
+        if (!auxiliary && BUTTON_IS_AUXILIARY(ev.id))
+        {
+            /* Raw-button plugins must not interpret an extended input's
+             * identifier bits as ordinary buttons. Keep their real timeout. */
+            if (original_timeout > 0)
+            {
+                unsigned long elapsed = (unsigned long)current_tick -
+                                        (unsigned long)started;
+                ticks = elapsed >= (unsigned int)original_timeout ?
+                        0 : original_timeout - (int)elapsed;
+            }
+            continue;
+        }
+#else
+        (void)auxiliary;
+        (void)started;
+        (void)original_timeout;
+#endif
+        break;
+    } while (true);
 
     if (ev.id == SYS_TIMEOUT)
         ev.id = BUTTON_NONE;
@@ -227,6 +252,18 @@ long button_get_w_tmo(int ticks)
 
     return ev.id;
 }
+
+long button_get_w_tmo(int ticks)
+{
+    return button_get_filtered(ticks, false);
+}
+
+#ifdef HAVE_BUTTON_AUXILIARY
+long button_get_w_tmo_with_auxiliary(int ticks)
+{
+    return button_get_filtered(ticks, true);
+}
+#endif
 
 long button_get(bool block)
 {

@@ -75,6 +75,10 @@ void button_clear_queue_preserve_events(void);
 void button_clear_pressed(void);
 long button_get(bool block);
 long button_get_w_tmo(int ticks);
+#ifdef HAVE_BUTTON_AUXILIARY
+long button_get_w_tmo_with_auxiliary(int ticks);
+unsigned int button_read_auxiliary(void);
+#endif
 intptr_t button_get_data(void);
 
 #ifdef HAVE_HEADPHONE_DETECTION
@@ -101,6 +105,13 @@ int button_apply_acceleration(const unsigned int data);
 #define BUTTON_TOUCHSCREEN  0x08000000
 #define BUTTON_MULTIMEDIA   0x10000000
 #define BUTTON_REDRAW       0x20000000
+
+/* Extended controls use their own event class, not additional BUTTON_MAIN
+ * bits. This keeps stick inputs separate from physical chords and modifiers. */
+#define BUTTON_AUXILIARY_TAG 0x11000000
+#define BUTTON_AUXILIARY(index) (BUTTON_AUXILIARY_TAG | ((index) + 1))
+#define BUTTON_IS_AUXILIARY(button) \
+    (((unsigned int)(button) & 0xf9000000u) == BUTTON_AUXILIARY_TAG)
 
 #define BUTTON_MULTIMEDIA_PLAYPAUSE (BUTTON_MULTIMEDIA|0x01)
 #define BUTTON_MULTIMEDIA_STOP      (BUTTON_MULTIMEDIA|0x02)

@@ -68,7 +68,7 @@ class AccessibilityNavigationTests(unittest.TestCase):
         source = cls.inputs["apps/root_menu.c"].decode("utf-8")
         fixture = cls.inputs[FIXTURE].decode("utf-8")
         parts = {}
-        parts["NAVIGATION_API"] = source[source.index("#if defined(HAVE_TOUCHSCREEN) && defined(HAVE_ESPEAK)\nstatic int accessibility_destination"):
+        parts["NAVIGATION_API"] = source[source.index("#ifdef HAVE_ESPEAK\nstatic int accessibility_destination"):
                                          source.index("static inline int load_screen")].strip()
         for name, token in (("wpsscrn", "WPS_FUNCTION"), ("load_screen", "LOAD_SCREEN_FUNCTION"),
                             ("ignore_back_button_stub", "IGNORE_BACK_FUNCTION"),

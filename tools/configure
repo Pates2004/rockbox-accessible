@@ -4860,6 +4860,24 @@ EOF
     esac
     espeak_define="#define HAVE_ESPEAK 1
 #define TARGET_EXTRA_THREADS 1"
+    # Native Sansas must still fit older installed loaders' 1 MiB payload.
+    # Probe the compiler rather than assuming that every toolchain has -Oz.
+    # Keep debug builds, hosted apps, simulators and ordinary builds unchanged.
+    case "$app_type:$modelname" in
+        :sansaclipplus|:sansaclipzip)
+            case " $GCCOPTS " in
+                *" -Os "*)
+                    # CC now contains Make variables for the Thumb wrapper;
+                    # run the underlying compiler directly for this probe.
+                    if printf '%s\n' 'int rockbox_size_probe;' | \
+                       ${prefix}gcc $GCCOPTS -Oz -x c -c -o /dev/null - >/dev/null 2>&1; then
+                        GCCOPTS=`echo " $GCCOPTS " | sed -e 's/ -Os / -Oz /g'`
+                        echo "Mespeak: using compiler -Oz size optimization / optymalizacja rozmiaru -Oz."
+                    fi
+                    ;;
+            esac
+            ;;
+    esac
     if [ "$winbuild" = "yes" ]; then
         LDOPTS=`echo "$LDOPTS" | sed -e 's/-mconsole/-mwindows/g'`
     fi

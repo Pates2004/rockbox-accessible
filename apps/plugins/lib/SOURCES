@@ -1,4 +1,7 @@
 sha1.c
+#ifdef HAVE_ESPEAK
+accessibility_controls_ui.c
+#endif
 gcc-support.c
 pluginlib_actions.c
 action_helper.c

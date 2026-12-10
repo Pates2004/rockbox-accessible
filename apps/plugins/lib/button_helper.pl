@@ -29,7 +29,8 @@ my $len_max_button = 0;
 while(my $line = <STDIN>)
 {
     chomp($line);
-    if($line =~ /^#define (BUTTON_[^\s]+) (.+)$/)
+    # Function-like macros describe event constructors/predicates, not keys.
+    if($line =~ /^#define (BUTTON_[A-Za-z0-9_]+)\s+(.+)$/)
     {
         $def = "{\"$1\", $2},\n";
         my $slen = length($1) + 1; # NULL terminator

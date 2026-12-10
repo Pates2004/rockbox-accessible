@@ -37,7 +37,7 @@ i wznowienie. Nie nadpisuj bez sprawdzenia używanego profilu.
 
 | Przycisk konsoli | Główne działanie | Klawisz symulatora Windows |
 | --- | --- | --- |
-| Krzyżak / lewy drążek | Listy; utwory i przewijanie podczas odtwarzania | Strzałki |
+| Krzyżak | Listy; utwory i przewijanie podczas odtwarzania | Strzałki |
 | A | Zatwierdzanie; odtwarzanie/pauza | Enter lub spacja |
 | B | Wstecz; menu odtwarzania | Backspace |
 | X | Ekran odtwarzania / informacje o utworze | I |
@@ -54,6 +54,9 @@ systemowa i Power zależą również od systemu konsoli. W symulatorze można u�
 `+` i `-` do głośności aplikacji. Pozostają standardowe mapowania Rockboksa zależne
 od kontekstu; pluginy mogą mieć własne sterowanie. Kontroler, głośność sprzętowa,
 usypianie/wznawianie i przyciski słuchawek wymagają prób na konsoli.
+
+
+Pełny wspólny edytor jest w System → Ustawienia przycisków fizycznych. Oba analogi są początkowo nieprzypisane. Wszystkie wejścia i odpowiedniki F1–F11 w Windows opisano w [ustawieniach przycisków](ACCESSIBILITY-BUTTONS-PL.md).
 
 ## Menu Konsola i usługi systemowe
 
