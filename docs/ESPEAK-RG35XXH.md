@@ -2,6 +2,8 @@
 
 [Polski](ESPEAK-RG35XXH-PL.md)
 
+First Knulli installation: [step-by-step setup, speech and full controls](RG35XXH-KNULLI.md).
+
 This is an experimental **application**, launched through PortMaster. It does
 not replace the console's firmware, kernel or bootloader. Physical RG35XX H
 validation is still required. Sansa and HiBy releases are separate packages.

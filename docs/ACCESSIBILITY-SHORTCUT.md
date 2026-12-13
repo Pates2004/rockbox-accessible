@@ -4,7 +4,7 @@ Talkbox is the reader's interface name; its engine is still the supplied eSpeak
 fork. These controls originated in ABI `0xe004` and are absent from older alpha10/Windows13
 packages. New editions start in English with Talkbox and touch exploration off.
 The optional Accessible-Polish.cfg selects Polish and enables these services.
-Current development settings require matching ABI `0xe007` modules.
+Current releases with the shared button editor require matching ABI `0xe008` modules.
 On Clip+ and Clip Zip, press and release Power three times quickly to toggle the
 selected accessibility services. The shortcut is enabled in both supplied profiles.
 With it enabled, one or two short clicks wait 300 ms after the last release, then

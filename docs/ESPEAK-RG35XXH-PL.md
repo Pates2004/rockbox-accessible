@@ -2,6 +2,8 @@
 
 [English](ESPEAK-RG35XXH.md)
 
+Pierwsza instalacja na Knulli: [instrukcja krok po kroku, mowa i pełne sterowanie](RG35XXH-KNULLI-PL.md).
+
 To eksperymentalna **aplikacja** uruchamiana przez PortMaster. Nie zastępuje
 systemu, kernela ani bootloadera konsoli. Nadal wymaga prób na fizycznym
 RG35XX H. Paczki Sans i HiBy są odrębnymi wydaniami.

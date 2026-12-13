@@ -79,7 +79,8 @@ Ustawienia Mespeak zawiera język, wariant, tempo i jego skalę, wysokość,
 głośność, modulację, odstęp między słowami i interpunkcję.
 Zmiany zapisuje mechanizm ustawień Rockboksa. Domyślny język głosu „Zgodny z systemem”
 śledzi język interfejsu z angielskim jako językiem zapasowym. Głos można też
-wybrać niezależnie. Pakiet wybiera początkowo polski interfejs.
+wybrać niezależnie. Nowe wydania wybierają początkowo angielski interfejs;
+opcjonalny profil `Accessible-Polish.cfg` włącza polski i Talkbox.
 
 Domyślna skala tempa to względne procenty ze znakiem: `(WPM - 175) / 175 * 100`,
 gdzie WPM to słowa na minutę. Przykłady po zaokrągleniu w razie potrzeby do jednego

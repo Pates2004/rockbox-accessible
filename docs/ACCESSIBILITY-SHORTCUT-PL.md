@@ -2,7 +2,7 @@
 
 Czytnik nazywa się Talkbox; silnikiem pozostaje dostarczony fork eSpeaka.
 Te funkcje pochodzą z generacji ABI `0xe004` i nie występują w starszych paczkach alpha10/Windows13.
-Obecne ustawienia rozwojowe wymagają zgodnych modułów ABI `0xe007`.
+Obecne wydania ze wspólnym edytorem przycisków wymagają zgodnych modułów ABI `0xe008`.
 Nowe wydania startują po angielsku, z wyłączonym Talkboxem i przeglądaniem dotykowym.
 Opcjonalny Accessible-Polish.cfg wybiera polski i włącza te usługi.
 Na Clip+ i Clip Zip trzy razy szybko naciśnij i puść Power, aby przełączyć wybrane
