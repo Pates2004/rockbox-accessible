@@ -2,7 +2,7 @@
 
 [Polski](ESPEAK-RG35XXH-PL.md)
 
-First Knulli installation: [step-by-step setup, speech and full controls](RG35XXH-KNULLI.md).
+First Knulli installation: [step-by-step setup, speech and full controls](https://github.com/Pates2004/rockbox-accessible/blob/accessible/docs/RG35XXH-KNULLI.md).
 
 This is an experimental **application**, launched through PortMaster. It does
 not replace the console's firmware, kernel or bootloader. Physical RG35XX H

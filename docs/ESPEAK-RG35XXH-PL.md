@@ -2,7 +2,7 @@
 
 [English](ESPEAK-RG35XXH.md)
 
-Pierwsza instalacja na Knulli: [instrukcja krok po kroku, mowa i pełne sterowanie](RG35XXH-KNULLI-PL.md).
+Pierwsza instalacja na Knulli: [instrukcja krok po kroku, mowa i pełne sterowanie](https://github.com/Pates2004/rockbox-accessible/blob/accessible/docs/RG35XXH-KNULLI-PL.md).
 
 To eksperymentalna **aplikacja** uruchamiana przez PortMaster. Nie zastępuje
 systemu, kernela ani bootloadera konsoli. Nadal wymaga prób na fizycznym
