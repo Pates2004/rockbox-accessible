@@ -88,7 +88,9 @@ static void audio_reset_buffer_noalloc(void *memory) { audio_scratch_memory=memo
         main = r'''
 int main(void) {
     struct mp3entry *p=get_temp_mp3entry(NULL);
-    assert(p==&static_id3_entries[NEXTTRACK_ID3]);get_temp_mp3entry(p);assert(!locked);
+    assert(p==&static_id3_entries[NEXTTRACK_ID3]);
+    assert(get_temp_mp3entry(&old_memory.unbuffered_id3)==NULL && locked);
+    get_temp_mp3entry(p);assert(!locked);
     audio_scratch_memory=&old_memory;audiobuf_handle=1;
     p=get_temp_mp3entry(NULL);assert(p==&old_memory.unbuffered_id3);get_temp_mp3entry(p);
     audio_hard_stop(); assert(frees==1 && !audio_scratch_memory);

@@ -462,21 +462,18 @@ struct mp3entry* get_temp_mp3entry(struct mp3entry *free)
 
     /* A buffer release can finish while this caller waits for the lock.
        Choose the storage only after acquiring it. */
-    enum audio_id3_types id3_num = UNBUFFERED_ID3;
-    /* playback hasn't started return NEXTTRACK_ID3 (statically allocated) */
-    if (!audio_scratch_memory)
-        id3_num = NEXTTRACK_ID3;
+    /* Before playback or after buffer release, use static metadata. */
+    struct mp3entry *temp_id3 = audio_scratch_memory ?
+        &audio_scratch_memory->unbuffered_id3 : &static_id3_entries[NEXTTRACK_ID3];
 
     if (free)
     {
-        /* scratch_mem_init() has to aquire the lock
-         * to change id3_num via audio_scratch_memory.. */
-        if (free == id3_get(id3_num))
+        /* The caller holds the lock until returning this exact pointer. */
+        if (free == temp_id3)
             id3_mutex_unlock();
 
         return NULL;
     }
-    struct mp3entry *temp_id3 = id3_get(id3_num);
     wipe_mp3entry(temp_id3);
     return temp_id3;
 }
