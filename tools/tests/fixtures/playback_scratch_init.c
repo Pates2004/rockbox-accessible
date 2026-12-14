@@ -7,10 +7,8 @@ enum audio_id3_types { NEXTTRACK_ID3, UNBUFFERED_ID3, CODEC_ID3 };
 struct mp3entry { int marker; };
 struct cuesheet { int marker; };
 static struct mp3entry static_id3_entries[3];
-static struct audio_scratch_memory {
-    struct mp3entry codec_id3, unbuffered_id3;
-    struct cuesheet *curr_cue;
-} *audio_scratch_memory, memory;
+/* ACTUAL_SCRATCH_STRUCT */
+static struct audio_scratch_memory memory;
 static struct { struct mp3entry *id3; } ci;
 static struct { bool cuesheet; } global_settings;
 static int locked, handoffs;

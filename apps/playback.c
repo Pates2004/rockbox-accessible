@@ -150,8 +150,9 @@ static enum play_status
 /* Sizeable things that only need exist during playback and not when stopped */
 static struct audio_scratch_memory
 {
-    struct mp3entry codec_id3; /* (A,C) */
+    /* Keep borrowed entries at offset zero on small Thumb targets. */
     struct mp3entry unbuffered_id3;
+    struct mp3entry codec_id3; /* (A,C) */
     struct cuesheet *curr_cue; /* Will follow this structure */
 } * audio_scratch_memory = NULL;
 
@@ -854,6 +855,8 @@ static void scratch_mem_init(void *mem)
     id3_mutex_lock();
     audio_scratch_memory = (struct audio_scratch_memory *)mem;
     id3_write(UNBUFFERED_ID3, NULL);
+    id3_mutex_unlock();
+    /* Playback is stopped while the other scratch fields are initialized. */
     id3_write(CODEC_ID3, NULL);
     ci.id3 = id3_get(CODEC_ID3);
     audio_scratch_memory->curr_cue = NULL;
@@ -864,7 +867,6 @@ static void scratch_mem_init(void *mem)
             SKIPBYTES((struct cuesheet *)audio_scratch_memory,
                       sizeof (struct audio_scratch_memory));
     }
-    id3_mutex_unlock();
 }
 
 static int audiobuf_handle;

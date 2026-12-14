@@ -15,6 +15,13 @@ sys.path.insert(0, str(ROOT/'tools'))
 from project_materials import project_materials_root
 
 
+def scratch_declaration(text):
+    match = re.search(r'static struct audio_scratch_memory\s*\{.*?\}\s*\*\s*audio_scratch_memory = NULL;', text, re.S)
+    if not match:
+        raise AssertionError('Actual private scratch layout not found')
+    return match.group(0)
+
+
 @unittest.skipUnless(os.name == 'posix' and shutil.which('gcc'), 'POSIX C compiler required')
 class UpstreamPlaybackTests(unittest.TestCase):
     @classmethod
@@ -53,7 +60,7 @@ class UpstreamPlaybackTests(unittest.TestCase):
 enum audio_id3_types { NEXTTRACK_ID3, UNBUFFERED_ID3, CODEC_ID3 };
 struct mp3entry { int marker; };
 static struct mp3entry static_id3_entries[3];
-static struct audio_scratch_memory { struct mp3entry unbuffered_id3, codec_id3; } *audio_scratch_memory;
+/* ACTUAL_SCRATCH_STRUCT */
 static struct audio_scratch_memory old_memory, new_memory;
 static int locked, audiobuf_handle, frees, ops;
 static bool clear_before_lock;
@@ -85,6 +92,7 @@ static void audio_reset_buffer_noalloc(void *memory) { audio_scratch_memory=memo
 #define panicf(...) abort()
 #define NO_INLINE __attribute__((noinline))
 '''
+        fixture = fixture.replace('/* ACTUAL_SCRATCH_STRUCT */', scratch_declaration(text))
         main = r'''
 int main(void) {
     struct mp3entry *p=get_temp_mp3entry(NULL);
@@ -122,6 +130,7 @@ int main(void) {
                          ('id3_get', 'get_temp_mp3entry', 'id3_write_locked'))
         init = extract_function(text, 'scratch_mem_init')
         template = (ROOT/'tools/tests/fixtures/playback_scratch_init.c').read_text()
+        template = template.replace('/* ACTUAL_SCRATCH_STRUCT */', scratch_declaration(text))
         self.assertEqual(template.count('/* ACTUAL_FUNCTIONS */'), 1)
         self.execute('init-current', template.replace('/* ACTUAL_FUNCTIONS */', prefix+init))
         old = init.replace('    id3_mutex_lock();\n', '', 1).replace('    id3_mutex_unlock();\n', '', 1)
