@@ -851,8 +851,9 @@ static size_t scratch_mem_size(void)
    playing audio and anything depending upon it */
 static void scratch_mem_init(void *mem)
 {
+    id3_mutex_lock();
     audio_scratch_memory = (struct audio_scratch_memory *)mem;
-    id3_write_locked(UNBUFFERED_ID3, NULL);
+    id3_write(UNBUFFERED_ID3, NULL);
     id3_write(CODEC_ID3, NULL);
     ci.id3 = id3_get(CODEC_ID3);
     audio_scratch_memory->curr_cue = NULL;
@@ -863,6 +864,7 @@ static void scratch_mem_init(void *mem)
             SKIPBYTES((struct cuesheet *)audio_scratch_memory,
                       sizeof (struct audio_scratch_memory));
     }
+    id3_mutex_unlock();
 }
 
 static int audiobuf_handle;

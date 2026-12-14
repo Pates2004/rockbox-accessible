@@ -116,6 +116,19 @@ int main(void) {
         for name in ('audio_hard_stop', 'audio_reset_buffer', 'shrink_callback'):
             self.assertIn('audiobuf_free();', extract_function(text, name), name)
 
+    def test_initializer_waits_for_borrower_before_publishing_storage(self):
+        text = (ROOT/'apps/playback.c').read_text()
+        prefix = ''.join(extract_function(text, name) for name in
+                         ('id3_get', 'get_temp_mp3entry', 'id3_write_locked'))
+        init = extract_function(text, 'scratch_mem_init')
+        template = (ROOT/'tools/tests/fixtures/playback_scratch_init.c').read_text()
+        self.assertEqual(template.count('/* ACTUAL_FUNCTIONS */'), 1)
+        self.execute('init-current', template.replace('/* ACTUAL_FUNCTIONS */', prefix+init))
+        old = init.replace('    id3_mutex_lock();\n', '', 1).replace('    id3_mutex_unlock();\n', '', 1)
+        old = old.replace('id3_write(UNBUFFERED_ID3, NULL);', 'id3_write_locked(UNBUFFERED_ID3, NULL);', 1)
+        self.assertNotEqual(old, init)
+        self.execute('init-old', template.replace('/* ACTUAL_FUNCTIONS */', prefix+old), False)
+
     def test_shuffled_insert_after_queue_removal(self):
         text = (ROOT/'apps/playlist.c').read_text()
         header = (ROOT/'apps/playlist.h').read_text()
