@@ -1373,11 +1373,11 @@ static int add_track_to_playlist_unlocked(struct playlist_info* playlist,
             /* Tracks may have gone since last_shuffled_start was set, such
                as a queued track removed when it finished playing.
                Rockbox upstream e9d0a216050241911808052d9c6caad5948d8184. */
-            if (playlist->last_shuffled_start > playlist_end)
-                playlist->last_shuffled_start = playlist_end;
+            int shuffle_start = playlist->last_shuffled_start;
+            if (shuffle_start > playlist_end)
+                shuffle_start = playlist->last_shuffled_start = playlist_end;
 
-            int newpos = playlist->last_shuffled_start +
-                rand() % (playlist_end - playlist->last_shuffled_start + 1);
+            int newpos = shuffle_start + rand() % (playlist_end - shuffle_start + 1);
 
             position = insert_position = newpos;
             break;

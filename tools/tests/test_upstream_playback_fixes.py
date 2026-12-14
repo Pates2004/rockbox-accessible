@@ -147,12 +147,13 @@ int main(void) {
         int lower=stale>end?end:stale;
         int position=add_track_to_playlist_unlocked(&p,"owned.mp3",PLAYLIST_INSERT_LAST_SHUFFLED,false,0);
         assert(position>=lower && position<=end);assert(p.amount==amount+1);
+        assert(p.last_shuffled_start==lower);
     }
     return 0;
 }
 '''
         self.execute('playlist-current', fixture+enums+flags+'\n'+function+main)
-        old = re.sub(r'\s*if \(playlist->last_shuffled_start > playlist_end\)\s*playlist->last_shuffled_start = playlist_end;', '', function)
+        old = re.sub(r'\s*if \(shuffle_start > playlist_end\)\s*shuffle_start = playlist->last_shuffled_start = playlist_end;', '', function)
         self.assertNotEqual(old, function)
         self.execute('playlist-old', fixture+enums+flags+'\n'+old+main, False)
 
