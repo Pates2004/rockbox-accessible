@@ -91,10 +91,42 @@ etykiet i indeksów pozycji.
   udostępnia kart komputerowi jako USB mass storage. Tryb USB i bezpieczne
   odłączanie należą do systemu konsoli.
 
-Jasność i przyciemnianie korzystają ze standardowego sysfs podświetlenia albo
-starszego interfejsu wyświetlacza H700, jeśli jest dostępny do odczytu/zapisu.
-Przy zwykłym zamknięciu aplikacji przywracana jest początkowa jasność. Odcięcie
-zasilania i wymuszone zabicie procesu wymagają osobnych prób.
+Jasność i przyciemnianie korzystają ze standardowego sysfs podświetlenia,
+interfejsu jądra H700 `/dev/disp` albo starszego interfejsu diagnostycznego.
+Zwykłe zamknięcie przywraca początkową surową wartość jasności. Przy braku sysfs
+launcher na Knulli korzysta też z polecenia `brightness` z limitem czasu,
+aby odtworzyć jasność po sygnale kończącym aplikację. Odcięcie zasilania lub
+zabicie samego launchera nie gwarantuje przywrócenia jasności.
+
+## Przegląd oprogramowania, 14 grudnia 2026
+
+Alpha3 dodaje obsługę wyświetlacza H700, testy wielokrotnego wygaszania i
+wybudzania, błędów zapisu oraz przywracania jasności po zamknięciu i sygnale.
+Próby uruchamiają rzeczywisty kod C i launchera na odizolowanych danych;
+nie sterują fizycznym sprzętem konsoli.
+
+Przeniesiono dwie poprawki z aktualnego Rockboksa: unieważnienie wskaźnika
+metadanych przed zwolnieniem bufora audio
+([18d21274, Marcin Bukat](https://github.com/Rockbox/rockbox/commit/18d21274e44934a09e94bd650315dd3d36514cfc))
+oraz zapobieganie dzieleniu przez zero, gdy utwory kolejki znikną podczas
+losowego dodawania
+([e9d0a216, Michael Giacomelli](https://github.com/Rockbox/rockbox/commit/e9d0a216050241911808052d9c6caad5948d8184)).
+Baza nadal ma numer `0ed3734e`: to wybrane poprawki, a nie pełne scalenie z
+upstream master. Mespeak, profile dostępności i ABI dodatków `0xe008` zachowują
+zgodność. W tym przeglądzie nie przebudowano dotychczasowych wydań Sans i HiBy.
+
+| Funkcja | Co sprawdzono | Co wymaga konsoli |
+| --- | --- | --- |
+| Bluetooth/Wi-Fi | Rzeczywiste funkcje menu, awarie usług, odczyt stanu i potwierdzanie połączenia; aktualne helpery Knulli | Zasięg, parowanie i dźwięk, uśpienie oraz wznowienie |
+| Oba sloty SD i pamięci USB | Rzeczywisty parser montowań, ścieżki ze spacjami, brak wpisów i filtrowanie duplikatów | Montowanie przez CFW, formaty kart, podłączanie i bezpieczne odłączanie |
+| Jack/głośniki/Bluetooth/audio USB | Kierowanie własnego strumienia audio i błędy usług; sterowniki dostarcza system | Odsłuch, przełączanie jacka, zgodność DAC-ów USB i opóźnienie |
+| Jasność i bateria | Rzeczywiste backendy, zakresy i błędy, wygaszanie/wybudzanie oraz przywracanie | Zachowanie panelu, uprawnienia, odczyty baterii i pobór energii |
+| Klawiatura/pad USB | Mapowanie klawiszy i cykl kontrolera SDL | Fizyczne akcesoria; obecnie port używa jednego kontrolera SDL naraz, zwykle wbudowanego |
+
+Knulli opisuje [audio Bluetooth](https://knulli.org/configure/bluetooth/),
+[konfigurację drugiej karty](https://knulli.org/play/add-games/second-sd-card/)
+i [obsługę audio USB](https://github.com/knulli-cfw/distribution/blob/knulli-main/knulli-Changelog.md).
+Są to możliwości systemu; nie potwierdzają działania każdego akcesorium z aplikacją.
 
 | System | Przewidziana integracja | Ograniczenia |
 | --- | --- | --- |

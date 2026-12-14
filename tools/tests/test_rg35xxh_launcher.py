@@ -36,14 +36,15 @@ class LauncherTests(unittest.TestCase):
                 launcher=launcher.replace(value,replacement)
         layouts=(('knulli',False,'xdg'),('muos',False,'muos'),
                  ('ROCKNIX',False,'inherited'),('Stock',False,'home'),
-                 ('NextUI',False,'nextui'),('knulli',True,'xdg'))
+                 ('NextUI',False,'nextui'),('knulli',True,'xdg'),
+                 ('knulli',False,'sunxi'),('knulli',True,'sunxi'))
         for cfw,terminated,layout in layouts:
             with self.subTest(cfw=cfw,terminated=terminated,layout=layout):
                 location=area/(cfw+'-'+layout+('-terminated' if terminated else '')+' Polish Żółć');location.mkdir()
                 script=location/'Rockbox Accessible.sh';script.write_text(launcher)
                 app=location/('ports/rockbox-accessible' if layout=='nextui' else 'rockbox-accessible');(app/'.rockbox').mkdir(parents=True)
                 executable=app/'rockbox'
-                executable.write_text('#!/bin/bash\nprintf "%s\\n%s\\n%s\\n" "$ROCKBOX_CFW" "$SDL_GAMECONTROLLERCONFIG" "$PWD" > "$RESULT/app.txt"\nif [[ "$TEST_SIGNAL" == 1 ]]; then echo $$ > "$RESULT/child.pid"; exec sleep 20; fi\nexit 7\n')
+                executable.write_text('#!/bin/bash\nprintf "%s\\n%s\\n%s\\n" "$ROCKBOX_CFW" "$SDL_GAMECONTROLLERCONFIG" "$PWD" > "$RESULT/app.txt"\nif [[ -f "$RESULT/raw-brightness" ]]; then echo 0 > "$RESULT/raw-brightness"; fi\nif [[ "$TEST_SIGNAL" == 1 ]]; then echo $$ > "$RESULT/child.pid"; exec sleep 20; fi\nexit 7\n')
                 executable.chmod(0o755)
                 backlight=area/'absent/sys/kernel/debug/dispdbg';backlight.mkdir(parents=True,exist_ok=True)
                 for attribute in ('name','command','param','start'): (backlight/attribute).write_text('0\n')
@@ -63,7 +64,18 @@ pm_finish() { printf '%s\n' finish > "$RESULT/finish.txt"; }
                 (pm/'control.txt').write_text(control)
                 battery=area/'absent/var/run/battery-saver';battery.mkdir(parents=True,exist_ok=True)
                 other=battery/'other.pause';other.write_text('other owner')
-                environment=dict(os.environ,XDG_DATA_HOME=str(location/'data' if layout=='xdg' else location/'no-xdg'),RESULT=str(location),TEST_CFW=cfw,TEST_SIGNAL=str(int(terminated)))
+                environment=dict(os.environ,XDG_DATA_HOME=str(location/'data' if layout in ('xdg','sunxi') else location/'no-xdg'),RESULT=str(location),TEST_CFW=cfw,TEST_SIGNAL=str(int(terminated)))
+                # Never discover a real host brightness utility. This owned
+                # adapter implements the pinned Knulli helper's text contract.
+                owned_bin=location/'bin';owned_bin.mkdir()
+                environment['PATH']=str(owned_bin)+':/usr/bin:/bin'
+                helper=owned_bin/'brightness'
+                helper.write_text('#!/bin/sh\nexit 1\n')
+                helper.chmod(0o755)
+                if layout=='sunxi':
+                    (location/'raw-brightness').write_text('137\n')
+                    helper.write_text('#!/bin/bash\ncase "$1" in get) printf "Current brightness: %s (0 - 255)\\n" "$(cat "$RESULT/raw-brightness")";; set) printf "%s\\n" "$2" > "$RESULT/raw-brightness";; *) exit 2;; esac\n')
+                    helper.chmod(0o755)
                 for name in ('controlfolder','PORTMASTER_HOME','directory'):
                     environment.pop(name,None)
                 if layout=='inherited': environment['controlfolder']=str(pm)
@@ -97,8 +109,12 @@ pm_finish() { printf '%s\n' finish > "$RESULT/finish.txt"; }
                 self.assertEqual(lines[2],str(app))
                 self.assertEqual((location/'finish.txt').read_text(),'finish\n')
                 self.assertEqual(list(battery.glob('*.pause')),[other])
-                self.assertEqual((backlight/'param').read_text(),'42\n')
-                self.assertEqual((backlight/'command').read_text(),'setbl\n')
+                if layout=='sunxi':
+                    self.assertEqual((location/'raw-brightness').read_text(),'137\n')
+                    self.assertEqual((backlight/'param').read_text(),'0\n')
+                else:
+                    self.assertEqual((backlight/'param').read_text(),'42\n')
+                    self.assertEqual((backlight/'command').read_text(),'setbl\n')
                 if cfw=='muos':
                     self.assertEqual((location/'settings.txt').read_text().splitlines(),[
                         'settings/power/idle_display=0','settings/power/idle_mute=0','settings/power/idle_sleep=0',

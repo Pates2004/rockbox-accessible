@@ -457,6 +457,11 @@ static inline struct mp3entry * id3_get(enum audio_id3_types id3_num)
 struct mp3entry* get_temp_mp3entry(struct mp3entry *free)
 {
     /* free should be NULL on first call pass back the returned mp3entry to unlock */
+    if (!free)
+        id3_mutex_lock();
+
+    /* A buffer release can finish while this caller waits for the lock.
+       Choose the storage only after acquiring it. */
     enum audio_id3_types id3_num = UNBUFFERED_ID3;
     /* playback hasn't started return NEXTTRACK_ID3 (statically allocated) */
     if (!audio_scratch_memory)
@@ -471,8 +476,6 @@ struct mp3entry* get_temp_mp3entry(struct mp3entry *free)
 
         return NULL;
     }
-    id3_mutex_lock();
-
     struct mp3entry *temp_id3 = id3_get(id3_num);
     wipe_mp3entry(temp_id3);
     return temp_id3;
@@ -865,6 +868,17 @@ static void scratch_mem_init(void *mem)
     }
 }
 
+/* The audio buffer holding the scratch memory is about to be freed: stop
+   handing out pointers into it (get_temp_mp3entry() then falls back to the
+   static NEXTTRACK_ID3).
+   Backported from Rockbox 18d21274e44934a09e94bd650315dd3d36514cfc. */
+static void scratch_mem_release(void)
+{
+    id3_mutex_lock();
+    audio_scratch_memory = NULL;
+    id3_mutex_unlock();
+}
+
 static int audiobuf_handle;
 #define AUDIO_BUFFER_RESERVE (256*1024)
 static size_t filebuflen;
@@ -1044,6 +1058,7 @@ static int shrink_callback(int handle, unsigned hints, void* start, size_t old_s
     if (give_up)
     {
         buffer_state = AUDIOBUF_STATE_TRASHED;
+        scratch_mem_release();
         audiobuf_handle = core_free(audiobuf_handle);
         return BUFLIB_CB_OK;
     }
@@ -1079,6 +1094,7 @@ static void audio_reset_buffer(void)
 {
     if (audiobuf_handle > 0)
     {
+        scratch_mem_release();
         core_free(audiobuf_handle);
         audiobuf_handle = 0;
     }
@@ -4080,6 +4096,7 @@ void audio_hard_stop(void)
 #endif
     /* Stop PCM */
     pcm_play_stop();
+    scratch_mem_release();
     audiobuf_handle = core_free(audiobuf_handle);
 }
 

@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'lib/espeak'))
 from data_provenance import validate_supplied_data, validate_packaged_data, supplied_source
 
-VERSION = 'mespeak-r49-rg35xxh-alpha2-20261210'
+VERSION = 'mespeak-r49-rg35xxh-alpha3-20261214'
 DEFAULTS = DEFAULT_CONFIG.replace(b'accessibility shortcut touch: on\n', b'')
 digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -147,6 +147,8 @@ def main():
     parser.add_argument('--allow-experimental-espeak', action='store_true')
     parser.add_argument('--jobs', type=int, default=min(4, os.cpu_count() or 2))
     parser.add_argument('--version', default=VERSION)
+    parser.add_argument('--build-directory', type=Path,
+                        help='Reuse this target build inside the central Workspace; packaging remains fresh')
     args = parser.parse_args()
     if not args.allow_experimental_espeak:
         parser.error('Add --allow-experimental-espeak: physical console tests are still required; report results in an issue or pull request')
@@ -159,16 +161,26 @@ def main():
     sdk = prepare()
     workspace = project_materials_root(ROOT, 'Workspace')
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
-    build = confined_path(workspace/('rg35xxh-build-'+stamp), workspace)
-    build.mkdir(parents=True, exist_ok=False)
+    run_directory = confined_path(workspace/('rg35xxh-build-'+stamp), workspace)
+    run_directory.mkdir(parents=True, exist_ok=False)
+    build = run_directory
+    if args.build_directory:
+        build = confined_path(args.build_directory, workspace).resolve(strict=True)
+        # Reconfigure before Make, but refuse to reuse a different project or
+        # target. The SDK and all final ELF/source/package checks still run.
+        makefile = (build/'Makefile').read_text()
+        for expected_line in ('export ROOTDIR='+str(ROOT), 'export MODELNAME=rg35xxh',
+                              'export TARGET_ID=126', 'export ESPEAK=1'):
+            if expected_line not in makefile.splitlines():
+                raise ValueError('Incompatible incremental build: '+expected_line)
     environment = dict(sdk['environment'], VERSION=args.version, OMP_NUM_THREADS=str(args.jobs))
     run(['bash', str(ROOT/'tools/configure'), '--target=rg35xxh', '--type=n', '--sdl-threads',
-         '--integrated-espeak', '--allow-experimental-espeak', '--compiler-prefix='+sdk['prefix']], build, environment, build/'configure.log', 240)
-    run(['make', '-j'+str(args.jobs)], build, environment, build/'build.log')
+         '--integrated-espeak', '--allow-experimental-espeak', '--compiler-prefix='+sdk['prefix']], build, environment, run_directory/'configure.log', 240)
+    run(['make', '-j'+str(args.jobs)], build, environment, run_directory/'build.log')
     identity = validate_application(build, sdk, args.version)
-    stage = build/'install'; stage.mkdir()
-    run(['make', 'fullinstall', 'RBPREFIX='+str(stage)], build, environment, build/'install.log', 900)
-    package = build/'package'; package.mkdir()
+    stage = run_directory/'install'; stage.mkdir()
+    run(['make', 'fullinstall', 'RBPREFIX='+str(stage)], build, environment, run_directory/'install.log', 900)
+    package = run_directory/'package'; package.mkdir()
     app = package/'rockbox-accessible'; app.mkdir()
     runtime = app/'.rockbox'; runtime.mkdir()
     shutil.move(str(stage/'bin/rockbox'), app/'rockbox')
@@ -206,7 +218,7 @@ def main():
                   default_profile='standard-en',accessibility_shortcut='triple Select; physical Power remains owned by the OS',
                   modules=modules,files={path.relative_to(package).as_posix():digest(path) for path in package.rglob('*') if path.is_file()})
     (app/'manifest.json').write_text(json.dumps(manifest,indent=2,ensure_ascii=False)+'\n')
-    pending=build/'release';pending.mkdir()
+    pending=run_directory/'release';pending.mkdir()
     archive_path=pending/('rockbox-'+args.version+'-portmaster.zip')
     with zipfile.ZipFile(archive_path,'x',zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(package.rglob('*')):

@@ -53,6 +53,24 @@ def worker(library):
         result['accepted'] = [native.rg35xxh_set_brightness(value) for value in request.get('values', [])]
         result['after'] = native.rg35xxh_brightness_percent()
         result['raw'] = Path(request['path']).read_text() if 'path' in request else None
+    elif request['operation'] == 'backlight':
+        result['before'] = native.rg35xxh_brightness_percent()
+        path = Path(request['path'])
+        result['steps'] = []
+        for action in request['actions']:
+            if action == 'fail_writes':
+                os.environ['RG35XXH_TEST_IOCTL_FAIL'] = '1'
+                continue
+            if action == 'allow_writes':
+                os.environ.pop('RG35XXH_TEST_IOCTL_FAIL', None)
+                continue
+            if isinstance(action, int):
+                accepted = native.rg35xxh_set_brightness(action)
+            else:
+                getattr(native, 'backlight_hw_' + action)()
+                accepted = None
+            result['steps'].append(dict(accepted=accepted, raw=path.read_text()))
+        result['after'] = native.rg35xxh_brightness_percent()
     elif request['operation'] == 'media':
         media = (Media * 16)()
         count = native.rg35xxh_mounted_media(media, len(media))
@@ -100,7 +118,9 @@ class PlatformTests(unittest.TestCase):
         cls.library = cls.area / 'platform.so'
         source = ROOT / 'firmware/target/hosted/sdl/rg35xxh/platform-rg35xxh.c'
         argv = ['gcc', '-shared', '-fPIC', '-std=c99', '-O2', '-Wall', '-Wextra', '-Werror',
-                '-DRG35XXH_PLATFORM_TEST', '-iquote', str(ROOT/'firmware/export'), str(source), '-o', str(cls.library)]
+                '-DRG35XXH_PLATFORM_TEST', '-iquote', str(ROOT/'firmware/export'), str(source),
+                str(ROOT/'tools/tests/fixtures/rg35xxh_display_ioctl.c'),
+                '-Wl,--wrap=ioctl', '-o', str(cls.library)]
         result = subprocess.run(argv, capture_output=True, text=True, timeout=60)
         (cls.area/'compiler.log').write_text(result.stdout+result.stderr)
         if result.returncode: raise AssertionError(result.stdout+result.stderr)
@@ -175,6 +195,52 @@ class PlatformTests(unittest.TestCase):
         self.assertEqual(result['accepted'], [True])
         self.assertEqual(int(result['raw']), 3)
         self.assertEqual(int(path.read_text()), 153)
+
+    def test_h700_display_ioctl_without_sysfs_or_debugfs(self):
+        path = self.write('dev/disp', '153\n')
+        result = self.call('backlight', path=str(path), actions=[25, 'off', 'on', 'off', 'on'])
+        self.assertEqual(result['before'], 60)
+        self.assertEqual([int(step['raw']) for step in result['steps']], [64, 0, 64, 0, 64])
+        self.assertTrue(result['steps'][0]['accepted'])
+        self.assertEqual(int(path.read_text()), 153)
+
+    def test_sysfs_without_power_control_wakes_at_chosen_brightness(self):
+        self.write('class/backlight/lcd/max_brightness', '255\n')
+        path = self.write('class/backlight/lcd/brightness', '153\n')
+        result = self.call('backlight', path=str(path), actions=[25, 'off', 'on', 'off', 'on'])
+        self.assertEqual([int(step['raw']) for step in result['steps']], [64, 0, 64, 0, 64])
+        self.assertEqual(int(path.read_text()), 153)
+
+    def test_failed_display_write_does_not_replace_chosen_brightness(self):
+        path = self.write('dev/disp', '153\n')
+        result = self.call('backlight', path=str(path), actions=[25, 'fail_writes', 75, 'allow_writes', 'off', 'on'])
+        self.assertEqual([step['accepted'] for step in result['steps'][:2]], [True, False])
+        self.assertEqual([int(step['raw']) for step in result['steps']], [64, 64, 0, 64])
+        self.assertEqual(int(path.read_text()), 153)
+
+    def test_invalid_display_measurement_never_becomes_writable(self):
+        path = self.write('dev/disp', '256\n')
+        result = self.call('brightness', values=[50], path=str(path))
+        self.assertEqual(result['before'], -1)
+        self.assertEqual(result['accepted'], [False])
+        self.assertEqual(path.read_text(), '256\n')
+
+    def test_sysfs_takes_precedence_over_display_ioctl(self):
+        self.write('class/backlight/lcd/max_brightness', '255\n')
+        path = self.write('class/backlight/lcd/brightness', '153\n')
+        display = self.write('dev/disp', '137\n')
+        result = self.call('brightness', values=[25], path=str(path))
+        self.assertEqual(int(result['raw']), 64)
+        self.assertEqual(int(display.read_text()), 137)
+
+    def test_backlight_power_and_brightness_restore_independently(self):
+        self.write('class/backlight/lcd/max_brightness', '255\n')
+        brightness = self.write('class/backlight/lcd/brightness', '153\n')
+        power = self.write('class/backlight/lcd/bl_power', '3\n')
+        result = self.call('backlight', path=str(power), actions=[25, 'off', 'on'])
+        self.assertEqual([int(step['raw']) for step in result['steps']], [3, 4, 0])
+        self.assertEqual(int(brightness.read_text()), 153)
+        self.assertEqual(int(power.read_text()), 3)
 
     def test_rejects_brightness_outside_setting_range(self):
         self.write('class/backlight/lcd/max_brightness', '255\n')

@@ -103,8 +103,8 @@ speech do not.
 
 ## 5. Install the correct Rockbox package
 
-Download **`rockbox-mespeak-r49-rg35xxh-alpha2-20261211-portmaster.zip`** from
-[our release](https://github.com/Pates2004/rockbox-accessible/releases/tag/mespeak-r49-controls-alpha2-20261211).
+Download **`rockbox-mespeak-r49-rg35xxh-alpha3-20261214-portmaster.zip`** from
+[our release](https://github.com/Pates2004/rockbox-accessible/releases/tag/mespeak-r49-rg35xxh-alpha3-20261214).
 Files named `win` are PC simulators; `source.tar.gz` contains source code.
 
 Extract to `share\roms\ports`, corresponding to `/userdata/roms/ports`:

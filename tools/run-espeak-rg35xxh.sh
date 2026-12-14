@@ -63,6 +63,7 @@ brightness_paths=()
 brightness_values=()
 legacy_backlight=/sys/kernel/debug/dispdbg
 legacy_saved=
+sunxi_saved=
 for backlight in /sys/class/backlight/*; do
     for attribute in brightness bl_power; do
         file="$backlight/$attribute"
@@ -74,7 +75,18 @@ for backlight in /sys/class/backlight/*; do
         fi
     done
 done
-if [[ ${#brightness_paths[@]} == 0 && -r "$legacy_backlight/info" &&
+if [[ ${#brightness_paths[@]} == 0 && "${ROCKBOX_CFW,,}" == *knulli* ]] &&
+   command -v brightness >/dev/null && command -v timeout >/dev/null; then
+    # H700 Knulli's board helper reads /dev/disp. Keep an independent raw
+    # value for signal cleanup too, when the application's atexit cannot run.
+    if value=$(timeout 3 brightness get 2>/dev/null); then
+        if [[ "$value" =~ ^([0-9]{1,3})$ ||
+              "$value" =~ ^Current\ brightness:\ ([0-9]{1,3})\ \(.*\)$ ]]; then
+            (( 10#${BASH_REMATCH[1]} <= 255 )) && sunxi_saved=$((10#${BASH_REMATCH[1]}))
+        fi
+    fi
+fi
+if [[ ${#brightness_paths[@]} == 0 && -z "$sunxi_saved" && -r "$legacy_backlight/info" &&
       -w "$legacy_backlight/name" && -w "$legacy_backlight/command" &&
       -w "$legacy_backlight/param" && -w "$legacy_backlight/start" ]]; then
     if printf 'lcd0\n' >"$legacy_backlight/name" &&
@@ -97,6 +109,10 @@ cleanup() {
     for ((i=0;i<${#brightness_paths[@]};i++)); do
         printf '%s\n' "${brightness_values[i]}" >"${brightness_paths[i]}"
     done
+    if [[ -n "$sunxi_saved" ]]; then
+        timeout 3 brightness set "$sunxi_saved" >/dev/null 2>&1 ||
+            printf 'Rockbox: unable to restore display brightness\n' >&2
+    fi
     if [[ -n "$legacy_saved" ]]; then
         printf 'lcd0\n' >"$legacy_backlight/name" &&
         printf 'setbl\n' >"$legacy_backlight/command" &&

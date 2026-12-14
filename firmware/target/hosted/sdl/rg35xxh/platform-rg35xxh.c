@@ -13,6 +13,7 @@
 #include <string.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <sys/ioctl.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
@@ -93,7 +94,26 @@ static char backlight_power_path[RG35XXH_PATH_MAX];
 static int maximum_brightness = -1, saved_brightness = -1, saved_power = -1;
 static int requested_brightness = 60;
 static bool backlight_probed;
-static bool legacy_backlight;
+static enum { BACKLIGHT_SYSFS, BACKLIGHT_SUNXI, BACKLIGHT_DEBUG } backlight_backend;
+
+/* H700 BSP display API, also used by Knulli's board brightness helper.
+ * Screen 0, unsigned-long arguments; ioctl returns the measured brightness.
+ * This is a kernel device interface, not a physical-register mapping. */
+static int sunxi_brightness(int value)
+{
+    const char *path = "/dev/disp";
+#ifdef RG35XXH_PLATFORM_TEST
+    char owned[RG35XXH_PATH_MAX];
+    snprintf(owned, sizeof(owned), "%s/dev/disp", sysfs_root());
+    path = owned;
+#endif
+    int fd = open(path, O_RDWR | O_CLOEXEC);
+    if (fd < 0) return -1;
+    unsigned long arguments[4] = {0, value < 0 ? 0 : (unsigned long)value, 0, 0};
+    int result = ioctl(fd, value < 0 ? 0x103 : 0x102, arguments);
+    close(fd);
+    return result;
+}
 
 static bool debug_write(const char *attribute, const char *value)
 {
@@ -125,18 +145,22 @@ static bool write_number(const char *path, int value)
     return ok;
 }
 
+static bool write_brightness(int value)
+{
+    if (backlight_backend == BACKLIGHT_SUNXI)
+        return sunxi_brightness(value) >= 0;
+    if (backlight_backend == BACKLIGHT_DEBUG)
+    {
+        char text[16]; snprintf(text, sizeof(text), "%d", value);
+        return debug_write("name", "lcd0") && debug_write("command", "setbl") &&
+            debug_write("param", text) && debug_write("start", "1\n");
+    }
+    return write_number(brightness_path, value);
+}
+
 static void restore_backlight(void)
 {
-    if (saved_brightness >= 0)
-    {
-        if (legacy_backlight)
-        {
-            char value[16]; snprintf(value, sizeof(value), "%d", saved_brightness);
-            if (debug_write("name", "lcd0") && debug_write("command", "setbl") &&
-                debug_write("param", value)) debug_write("start", "1\n");
-        }
-        else write_number(brightness_path, saved_brightness);
-    }
+    if (saved_brightness >= 0) write_brightness(saved_brightness);
     if (saved_power >= 0) write_number(backlight_power_path, saved_power);
 }
 
@@ -146,6 +170,15 @@ static bool probe_backlight(void)
     backlight_probed = true;
     if (!find_attribute("backlight", "brightness", NULL, brightness_path, sizeof(brightness_path)))
     {
+        int value = sunxi_brightness(-1);
+        if (value >= 0 && value <= 255)
+        {
+            backlight_backend = BACKLIGHT_SUNXI;
+            saved_brightness = value;
+            maximum_brightness = 255;
+            atexit(restore_backlight);
+            return true;
+        }
         char path[RG35XXH_PATH_MAX];
         const char *attributes[] = {"name", "command", "param", "start", "info"};
         for (size_t i = 0; i < sizeof(attributes) / sizeof(attributes[0]); ++i)
@@ -155,7 +188,7 @@ static bool probe_backlight(void)
         }
         saved_brightness = legacy_brightness();
         if (saved_brightness < 0) return false;
-        legacy_backlight = true;
+        backlight_backend = BACKLIGHT_DEBUG;
         maximum_brightness = 255;
         atexit(restore_backlight);
         return true;
@@ -176,8 +209,9 @@ static bool probe_backlight(void)
 int rg35xxh_brightness_percent(void)
 {
     if (!probe_backlight()) return -1;
-    int value = legacy_backlight ? legacy_brightness() : read_number(brightness_path, maximum_brightness);
-    return value < 0 ? -1 : (int)((long long)value * 100 / maximum_brightness);
+    int value = backlight_backend == BACKLIGHT_DEBUG ? legacy_brightness() :
+        backlight_backend == BACKLIGHT_SUNXI ? sunxi_brightness(-1) : read_number(brightness_path, maximum_brightness);
+    return value < 0 || value > maximum_brightness ? -1 : (int)((long long)value * 100 / maximum_brightness);
 }
 
 bool rg35xxh_set_brightness(int percent)
@@ -185,13 +219,7 @@ bool rg35xxh_set_brightness(int percent)
     if (percent < 0 || percent > 100 || !probe_backlight()) return false;
     int value = (int)(((long long)maximum_brightness * percent + 50) / 100);
     if (percent && !value) value = 1;
-    if (legacy_backlight)
-    {
-        char text[16]; snprintf(text, sizeof(text), "%d", value);
-        if (!debug_write("name", "lcd0") || !debug_write("command", "setbl") ||
-            !debug_write("param", text) || !debug_write("start", "1\n")) return false;
-    }
-    else if (!write_number(brightness_path, value)) return false;
+    if (!write_brightness(value)) return false;
     requested_brightness = percent;
     return true;
 }
@@ -432,6 +460,8 @@ unsigned int power_input_status(void)
         (find_attribute("power_supply", "online", "Mains", path, sizeof(path)) && read_number(path, 1) == 1)
         ? POWER_INPUT_USB_CHARGER : POWER_INPUT_NONE;
 }
+#endif
+
 bool backlight_hw_init(void) { return probe_backlight(); }
 void backlight_hw_brightness(int value) { rg35xxh_set_brightness(value); }
 void backlight_hw_on(void)
@@ -451,4 +481,3 @@ void backlight_hw_off(void)
         requested_brightness = previous;
     }
 }
-#endif

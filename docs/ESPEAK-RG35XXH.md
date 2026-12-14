@@ -89,9 +89,38 @@ Open **Settings -> Console**. Its lists use shared spoken labels and item indice
   slot and USB storage. The app does not repartition, remount or export cards
   as USB mass storage. Use the CFW for USB operating modes and safe removal.
 
-Brightness/dimming uses standard backlight sysfs or the H700 legacy display
-interface when readable/writable. Original brightness is restored on a normal
-application exit. An OS power cut or forced kill requires separate validation.
+Brightness/dimming uses standard backlight sysfs, the H700 `/dev/disp` kernel
+interface, or the legacy display debug interface when available. Original raw
+brightness is restored on normal exit. On Knulli the launcher also uses its
+bounded `brightness` helper for signal cleanup when sysfs is absent. A power
+cut or killing the launcher itself cannot guarantee restoration.
+
+## Software review, 14 December 2026
+
+Alpha3 adds the H700 display backend, repeated off/on tests, failed-write
+handling and exit/signal restoration. The host fixtures run the actual C and
+launcher code against owned inputs; they do not operate console hardware.
+
+Two core fixes were backported from current Rockbox: invalidating scratch
+metadata before freeing the audio buffer ([18d21274, Marcin Bukat](https://github.com/Rockbox/rockbox/commit/18d21274e44934a09e94bd650315dd3d36514cfc))
+and preventing a zero divisor when queued tracks disappear during shuffled
+insertion ([e9d0a216, Michael Giacomelli](https://github.com/Rockbox/rockbox/commit/e9d0a216050241911808052d9c6caad5948d8184)).
+The base remains `0ed3734e`; this is selective integration, not a full update to
+upstream master. Mespeak, accessibility profiles and plugin ABI `0xe008` remain
+compatible. Existing Sansa/HiBy binary releases have not been rebuilt for this review.
+
+| Function | What was checked | Still needs the console |
+| --- | --- | --- |
+| Bluetooth/Wi-Fi | Actual menu flows, service failures, observed state and connection readback; current Knulli helpers | Radio range, pairing/audio and suspend/resume |
+| Both SD slots and USB storage | Actual mount-table parser, escaped paths, missing entries and duplicate filtering | CFW mounting, card formats, hotplug and safe removal |
+| Jack/speakers/Bluetooth/USB audio | Own-stream routing and failure paths; OS supplies the drivers | Audible output, jack switching, USB DAC compatibility and latency |
+| Brightness and battery | Actual backends, range/error handling, off/on and restoration | Panel behavior, permissions, battery readings and power use |
+| USB keyboard/gamepad | Keyboard mapping and SDL controller lifecycle | Physical devices; the current port uses one SDL controller at a time, usually the built-in controller |
+
+[Knulli documents Bluetooth audio](https://knulli.org/configure/bluetooth/),
+[second-card setup](https://knulli.org/play/add-games/second-sd-card/) and
+[USB audio support](https://github.com/knulli-cfw/distribution/blob/knulli-main/knulli-Changelog.md).
+These are OS capabilities, not proof that every peripheral works with this app.
 
 | OS | Integration path | Limits |
 | --- | --- | --- |
