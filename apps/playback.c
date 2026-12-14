@@ -1108,7 +1108,7 @@ static void audio_reset_buffer(void)
     else
     /* someone is abusing core_alloc_maximum(). Fix this evil guy instead of
      * trying to handle OOM without hope */
-        panicf("Audio buffer: out of memory");
+        panicf("No audio memory");
 }
 
 /* Set the buffer margin to begin rebuffering when 'seconds' from empty */
