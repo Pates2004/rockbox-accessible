@@ -868,18 +868,21 @@ static void scratch_mem_init(void *mem)
     }
 }
 
+static int audiobuf_handle;
+
 /* The audio buffer holding the scratch memory is about to be freed: stop
    handing out pointers into it (get_temp_mp3entry() then falls back to the
    static NEXTTRACK_ID3).
-   Backported from Rockbox 18d21274e44934a09e94bd650315dd3d36514cfc. */
-static void scratch_mem_release(void)
+   Backported from Rockbox 18d21274e44934a09e94bd650315dd3d36514cfc.
+   Share the complete operation to keep small native targets within ROM limits. */
+static void NO_INLINE audiobuf_free(void)
 {
     id3_mutex_lock();
     audio_scratch_memory = NULL;
     id3_mutex_unlock();
+    audiobuf_handle = core_free(audiobuf_handle);
 }
 
-static int audiobuf_handle;
 #define AUDIO_BUFFER_RESERVE (256*1024)
 static size_t filebuflen;
 
@@ -1058,8 +1061,7 @@ static int shrink_callback(int handle, unsigned hints, void* start, size_t old_s
     if (give_up)
     {
         buffer_state = AUDIOBUF_STATE_TRASHED;
-        scratch_mem_release();
-        audiobuf_handle = core_free(audiobuf_handle);
+        audiobuf_free();
         return BUFLIB_CB_OK;
     }
     /* set final buffer size before calling audio_reset_buffer_noalloc()
@@ -1094,9 +1096,7 @@ static void audio_reset_buffer(void)
 {
     if (audiobuf_handle > 0)
     {
-        scratch_mem_release();
-        core_free(audiobuf_handle);
-        audiobuf_handle = 0;
+        audiobuf_free();
     }
     if (core_allocatable() < pcmbuf_size_reqd())
         talk_buffer_set_policy(TALK_BUFFER_LOOSE); /* back off voice buffer */
@@ -4096,8 +4096,7 @@ void audio_hard_stop(void)
 #endif
     /* Stop PCM */
     pcm_play_stop();
-    scratch_mem_release();
-    audiobuf_handle = core_free(audiobuf_handle);
+    audiobuf_free();
 }
 
 /* Resume playback if paused */

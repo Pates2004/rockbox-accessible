@@ -42,8 +42,7 @@ class UpstreamPlaybackTests(unittest.TestCase):
     def test_scratch_lifetime_after_stop_and_reset(self):
         text = (ROOT/'apps/playback.c').read_text()
         functions = ''.join(extract_function(text, name) for name in ('id3_get', 'get_temp_mp3entry'))
-        if 'static void scratch_mem_release(void)' in text:
-            functions += extract_function(text, 'scratch_mem_release')
+        functions += extract_function(text, 'audiobuf_free')
         functions += ''.join(extract_function(text, name) for name in ('audio_reset_buffer', 'audio_hard_stop'))
         fixture = r'''
 #include <assert.h>
@@ -84,6 +83,7 @@ static void audio_reset_buffer_noalloc(void *memory) { audio_scratch_memory=memo
 #define Q_AUDIO_STOP 2
 #define LOGFQUEUE(...) ((void)0)
 #define panicf(...) abort()
+#define NO_INLINE __attribute__((noinline))
 '''
         main = r'''
 int main(void) {
@@ -102,15 +102,17 @@ int main(void) {
 }
 '''
         self.execute('scratch-current', fixture+functions+main)
-        old = functions.replace(extract_function(text, 'scratch_mem_release'), '').replace('scratch_mem_release();', '')
+        old = functions.replace('audio_scratch_memory = NULL;', '')
         self.execute('scratch-old', fixture+old+main, False)
 
     def test_every_buffer_free_releases_scratch_first(self):
         text = (ROOT/'apps/playback.c').read_text()
         frees = re.findall(r'core_free\(audiobuf_handle\)', text)
-        guarded = re.findall(r'scratch_mem_release\(\);\s*(?:audiobuf_handle = )?core_free\(audiobuf_handle\)', text)
-        self.assertEqual(len(frees), 3)
-        self.assertEqual(len(guarded), len(frees), 'Stop, reset and shrink/give-up must all invalidate scratch pointers')
+        self.assertEqual(len(frees), 1, 'Keep the memory-release operation in one place')
+        release = extract_function(text, 'audiobuf_free')
+        self.assertLess(release.index('audio_scratch_memory = NULL;'), release.index('core_free(audiobuf_handle)'))
+        for name in ('audio_hard_stop', 'audio_reset_buffer', 'shrink_callback'):
+            self.assertIn('audiobuf_free();', extract_function(text, name), name)
 
     def test_shuffled_insert_after_queue_removal(self):
         text = (ROOT/'apps/playlist.c').read_text()
