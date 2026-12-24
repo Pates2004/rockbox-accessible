@@ -271,6 +271,9 @@ int main(void) {
         text = (ROOT / 'apps/shortcuts.c').read_text()
         enums = declaration((ROOT / 'apps/shortcuts.h').read_text(), 'enum', 'shortcut_type')
         copy = extract_function((ROOT / 'firmware/common/strmemccpy.c').read_text(), 'strmemccpy')
+        copy += extract_function((ROOT / 'firmware/common/strlcpy.c').read_text(), 'strlcpy')
+        paths = (ROOT / 'firmware/common/pathfuncs.c').read_text()
+        copy += extract_function(paths, 'path_append_ex') + extract_function(paths, 'path_append')
         helper = extract_function(text, 'set_shortcut_path') if 'static void set_shortcut_path(' in text else ''
         add = extract_function(text, 'shortcuts_add')
         parser = extract_function(text, 'readline_cb')
@@ -284,6 +287,10 @@ int main(void) {
 #include <string.h>
 #define MAX_PATH 32
 #define PATH_SEPCH '/'
+#define MIN(a,b) ((a)<(b) ? (a) : (b))
+/* The actual caller supplies no component; volume replacement is outside
+   this projection and must never be reached. */
+static bool path_is_absolute(const char *p) { assert(p==NULL); return false; }
 struct shortcut { int type; void *setting; union { char path[MAX_PATH]; } u; uint32_t guard; };
 static struct shortcut slot;
 static int shortcut_count, first_idx_to_writeback=-1;
@@ -324,8 +331,15 @@ int main(void) {
         old_add = add.replace('set_shortcut_path(sc, value);', 'strmemccpy(sc->u.path, value, MAX_PATH);')
         self.assertNotEqual(old_add, add)
         self.execute('shortcut-ui-old', enums + prefix + copy + helper + old_add + reload + main, False)
-        old_helper = helper.replace(' && p - sc->u.path < (int) sizeof sc->u.path', '')
-        self.assertNotEqual(old_helper, helper)
+        old_helper = r'''
+static void set_shortcut_path(struct shortcut *sc, const char *value) {
+    char *p = strmemccpy(sc->u.path, value, sizeof sc->u.path);
+    if (sc->type==SHORTCUT_BROWSER && p && dir_exists(value)) {
+        *p=0;
+        if (*(p-2)!=PATH_SEPCH) *(p-1)=PATH_SEPCH;
+    }
+}
+'''
         self.execute('shortcut-capacity-old', enums + prefix + copy + old_helper + add + reload + main, False)
 
 

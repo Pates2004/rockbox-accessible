@@ -2918,13 +2918,13 @@ static int build_index(int index_type, struct tagcache_header *h, int tmpfd)
     /* Allocate buffer for all index entries from both old and new
      * tag files. */
     tempbufidx = 0;
-    tempbuf_pos = commit_entry_count * sizeof(struct tempbuf_searchidx);
+    long lookup_pos = commit_entry_count * sizeof(struct tempbuf_searchidx);
+    tempbuf_pos = lookup_pos + lookup_buffer_depth * sizeof(void **);
 
     /* Check that the index, the lookup buffer below and the tag data
      * (estimated) fit before writing anything to the buffer: with a
      * big library and little RAM they can reach past its end. */
-    tempbuf_left = (long)tempbuf_size - tempbuf_pos
-        - lookup_buffer_depth * (long)sizeof(void **) - 8;
+    tempbuf_left = (long)tempbuf_size - tempbuf_pos - 8;
     if (tempbuf_left < TAGFILE_ENTRY_AVG_LENGTH * commit_entry_count)
     {
         logf("Buffer way too small!");
@@ -2956,8 +2956,7 @@ static int build_index(int index_type, struct tagcache_header *h, int tmpfd)
      * and for new tags:
      *     new_seek = tempbuf_find_location(idx);
      */
-    lookup = (struct tempbuf_searchidx **)&tempbuf[tempbuf_pos];
-    tempbuf_pos += lookup_buffer_depth * sizeof(void **);
+    lookup = (struct tempbuf_searchidx **)&tempbuf[lookup_pos];
     memset(lookup, 0, lookup_buffer_depth * sizeof(void **));
 
     if (fd >= 0)
