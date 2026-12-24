@@ -296,13 +296,12 @@ static void shortcuts_ata_idle_callback(void)
 
 static void set_shortcut_path(struct shortcut* sc, const char* value)
 {
+    bool folder = sc->type == SHORTCUT_BROWSER && dir_exists(value);
     char *p = strmemccpy(sc->u.path, value, sizeof sc->u.path);
 
     /* Include trailing slash for folder shortcuts, so
        that folder is opened instead of selected. */
-    if (sc->type == SHORTCUT_BROWSER && p &&
-        p - sc->u.path < (int) sizeof sc->u.path &&
-        dir_exists(value))
+    if (folder && p && p - sc->u.path < (int) sizeof sc->u.path)
     {
         *p = '\0';
         if (*(p-2) != PATH_SEPCH)

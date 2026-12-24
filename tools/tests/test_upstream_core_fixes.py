@@ -324,7 +324,7 @@ int main(void) {
         old_add = add.replace('set_shortcut_path(sc, value);', 'strmemccpy(sc->u.path, value, MAX_PATH);')
         self.assertNotEqual(old_add, add)
         self.execute('shortcut-ui-old', enums + prefix + copy + helper + old_add + reload + main, False)
-        old_helper = re.sub(r'        p - sc->u.path < \(int\) sizeof sc->u.path &&\n', '', helper)
+        old_helper = helper.replace(' && p - sc->u.path < (int) sizeof sc->u.path', '')
         self.assertNotEqual(old_helper, helper)
         self.execute('shortcut-capacity-old', enums + prefix + copy + old_helper + add + reload + main, False)
 

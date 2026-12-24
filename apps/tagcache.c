@@ -2923,8 +2923,9 @@ static int build_index(int index_type, struct tagcache_header *h, int tmpfd)
     /* Check that the index, the lookup buffer below and the tag data
      * (estimated) fit before writing anything to the buffer: with a
      * big library and little RAM they can reach past its end. */
-    if (tempbuf_pos + lookup_buffer_depth * (long)sizeof(void **) + 8
-        + TAGFILE_ENTRY_AVG_LENGTH * commit_entry_count > (long)tempbuf_size)
+    tempbuf_left = (long)tempbuf_size - tempbuf_pos
+        - lookup_buffer_depth * (long)sizeof(void **) - 8;
+    if (tempbuf_left < TAGFILE_ENTRY_AVG_LENGTH * commit_entry_count)
     {
         logf("Buffer way too small!");
         if (fd >= 0)
@@ -2958,10 +2959,6 @@ static int build_index(int index_type, struct tagcache_header *h, int tmpfd)
     lookup = (struct tempbuf_searchidx **)&tempbuf[tempbuf_pos];
     tempbuf_pos += lookup_buffer_depth * sizeof(void **);
     memset(lookup, 0, lookup_buffer_depth * sizeof(void **));
-
-    /* And calculate the remaining data space used mainly for storing
-     * tag data (strings). */
-    tempbuf_left = (long)tempbuf_size - tempbuf_pos - 8;
 
     if (fd >= 0)
     {
