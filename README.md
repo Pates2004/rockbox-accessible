@@ -14,6 +14,9 @@ eSpeak 1.44.05. Its exact core, voice data and dictionary sources are included
 in [lib/espeak/supplied](lib/espeak/README.md) for all target builders. Existing
 Sansa/HiBy binary releases remain unchanged by this source update.
 
+See the [shared stability and dictionary review / przegląd poprawek i słownika](docs/CORE-REVIEW-20261224.md)
+for the December maintenance changes and their upstream credits.
+
 An **RG35XX H hosted application** is being added, with physical controls and
 OS-managed connectivity, audio, battery, brightness and mounted media. It is an
 experimental application port; physical console validation remains required.

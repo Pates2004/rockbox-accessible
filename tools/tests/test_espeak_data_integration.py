@@ -36,14 +36,14 @@ class SuppliedDataTests(unittest.TestCase):
         self.assertEqual(len(provenance["runtime_data"]), 283)
         self.assertEqual(len(provenance["dictsource"]), 88)
         self.assertEqual(provenance["runtime_data"]["pl_dict"],
-                         "159db49327c1e511ad4f9eb0742623e32bfcbfca0efd1ab554134158a9775307")
+                         "f5944b4ac90b38fc66ddb12187c3d1ea386de1de618fa0042f5a01f160890c67")
         self.assertEqual(provenance["dictsource"]["pl_rules"],
-                         "4bf68f50645d69d718c9418b063439f916c49afa0d1b6ee4f7edc14264f09669")
+                         "6f3dfa15186c79fbf4c098d69342578cc8605266f4ef8ea0e76805f5f3cc6c3e")
         # Validation returns the runtime manifest, while delivery history lives
         # in the separately hash-bound source sidecar.
         sidecar = json.loads((ROOT / "lib/espeak/DATA-PROVENANCE.json").read_text(encoding="utf-8"))
         update = sidecar["dictionary_updates"][-1]
-        self.assertEqual(update["date"], "2026-12-10")
+        self.assertEqual(update["date"], "2026-12-20")
         self.assertEqual({entry["path"] for entry in update["changes"]},
                          {"dictsource/pl_rules", "espeak-data/pl_dict"})
         self.assertEqual(provenance["dictsource"]["pl_list"],

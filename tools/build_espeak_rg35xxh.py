@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'lib/espeak'))
 from data_provenance import validate_supplied_data, validate_packaged_data, supplied_source
 
-VERSION = 'mespeak-r49-rg35xxh-alpha3-20261214'
+VERSION = 'mespeak-r49-rg35xxh-alpha4-20261224'
 DEFAULTS = DEFAULT_CONFIG.replace(b'accessibility shortcut touch: on\n', b'')
 digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
 
