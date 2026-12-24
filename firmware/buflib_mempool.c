@@ -955,7 +955,7 @@ buflib_shrink(struct buflib_context* ctx, int handle, void* new_start, size_t ne
 void buflib_pin(struct buflib_context *ctx, int handle)
 {
     if ((BUFLIB_PARANOIA & PARANOIA_CHECK_PINNING) && handle <= 0)
-        buflib_panic(ctx, "invalid handle pin: %d", handle);
+        buflib_panic(ctx, "bad pin: %d", handle);
 
     union buflib_data *data = handle_to_block(ctx, handle);
     data[BUFLIB_IDX_PIN].pincount++;
@@ -964,13 +964,13 @@ void buflib_pin(struct buflib_context *ctx, int handle)
 void buflib_unpin(struct buflib_context *ctx, int handle)
 {
     if ((BUFLIB_PARANOIA & PARANOIA_CHECK_PINNING) && handle <= 0)
-        buflib_panic(ctx, "invalid handle unpin: %d", handle);
+        buflib_panic(ctx, "bad unpin: %d", handle);
 
     union buflib_data *data = handle_to_block(ctx, handle);
     if (BUFLIB_PARANOIA & PARANOIA_CHECK_PINNING)
     {
         if (data[BUFLIB_IDX_PIN].pincount == 0)
-            buflib_panic(ctx, "handle pin underflow: %d", handle);
+            buflib_panic(ctx, "pin underflow: %d", handle);
     }
 
     data[BUFLIB_IDX_PIN].pincount--;
@@ -1061,7 +1061,7 @@ static void check_block_length(struct buflib_context *ctx,
         /* Check the block length does not pass beyond the end */
         if (length == 0 || block > ctx->alloc_end - abs(length))
         {
-            buflib_panic(ctx, "block len wacky [%p]=%ld",
+            buflib_panic(ctx, "bad block [%p]=%ld",
                          (void*)&block[BUFLIB_IDX_LEN], (long)length);
         }
     }
@@ -1088,7 +1088,7 @@ static void check_block_handle(struct buflib_context *ctx,
         /* Check the pointer is actually inside the handle table */
         if (h_entry < ctx->last_handle || h_entry >= ctx->handle_table)
         {
-            buflib_panic(ctx, "handle out of bounds [%p]=%p",
+            buflib_panic(ctx, "handle range [%p]=%p",
                          &block[BUFLIB_IDX_HANDLE], h_entry);
         }
 
@@ -1100,7 +1100,7 @@ static void check_block_handle(struct buflib_context *ctx,
         /* buflib allows zero length allocations, so alloc_end is inclusive */
         if (alloc < alloc_begin || alloc > alloc_end)
         {
-            buflib_panic(ctx, "alloc outside block [%p]=%p, %p-%p",
+            buflib_panic(ctx, "alloc range [%p]=%p,%p-%p",
                          h_entry, alloc, alloc_begin, alloc_end);
         }
     }
