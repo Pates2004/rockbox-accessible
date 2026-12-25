@@ -1,4 +1,4 @@
-/* Modified for Rockbox Accessible; change notice dated 2026-10-21. */
+/* Modified for Rockbox Accessible; change notice dated 2026-12-25. */
 /***************************************************************************
  *             __________               __   ___.
  *   Open      \______   \ ____   ____ |  | _\_ |__   _______  ___
@@ -105,6 +105,9 @@ static bool voice_playing = false;
 #ifdef HAVE_ESPEAK
 static bool voice_pcm_paused;
 static uint64_t voice_pcm_elapsed_us;
+#if CONFIG_PLATFORM & PLATFORM_HOSTED
+static bool voice_pcm_buffering;
+#endif
 #endif
 
 #define VOICE_PCM_FRAME_COUNT   ((PLAY_SAMPR_MAX*VOICE_FRAME_COUNT + \
@@ -130,6 +133,9 @@ enum voice_thread_messages
     Q_VOICE_KILL,     /* Kill voice thread till restart*/
 #ifdef HAVE_ESPEAK
     Q_VOICE_PLAY_PCM,
+#if CONFIG_PLATFORM & PLATFORM_HOSTED
+    Q_VOICE_FLUSH_PCM,
+#endif
 #endif
 };
 
@@ -168,6 +174,10 @@ struct voice_thread_data
     struct dsp_buffer *dst; /* Pointer to DSP output buffer for PCM */
 #ifdef HAVE_ESPEAK
     unsigned int pcm_sample_rate;
+#if CONFIG_PLATFORM & PLATFORM_HOSTED
+    unsigned int pcm_output_rate;
+    int pcm_pending_count;
+#endif
 #endif
 };
 
@@ -289,6 +299,24 @@ static void voice_start_playback(void)
         voice_unplayed_frames() == 0)
         return;
 
+#if defined(HAVE_ESPEAK) && (CONFIG_PLATFORM & PLATFORM_HOSTED)
+    if (voice_pcm_buffering)
+    {
+        /* Starting an SDL/hosted mixer consumes two frames immediately. A
+         * synthesis packet can be shorter than even one mixer frame. */
+        pcm_play_lock();
+        unsigned int count = voice_unplayed_frames();
+        size_t bytes = 0;
+        for (unsigned int i = 0; i < count; ++i)
+            bytes += voice_buf->frames[(voice_buf->frame_out + i) % VOICE_FRAMES].size;
+        bool ready = count == VOICE_FRAMES ||
+                     bytes >= 2 * mixer_get_frame_size();
+        pcm_play_unlock();
+        if (!ready)
+            return;
+    }
+#endif
+
     struct voice_pcm_frame *frame =
         &voice_buf->frames[voice_buf->frame_out % VOICE_FRAMES];
 
@@ -303,6 +331,11 @@ static void voice_stop_playback(void)
 {
     mixer_channel_stop(PCM_MIXER_CHAN_VOICE);
     voice_buf->frame_in = voice_buf->frame_out = 0;
+#if defined(HAVE_ESPEAK) && (CONFIG_PLATFORM & PLATFORM_HOSTED)
+    voice_pcm_buffering = false;
+    if (voice_buf->td)
+        voice_buf->td->pcm_pending_count = 0;
+#endif
 }
 
 /* Grab a free PCM frame */
@@ -372,6 +405,14 @@ bool voice_play_pcm(const int16_t *samples, size_t count,
 
     return queue_send(&voice_queue, Q_VOICE_PLAY_PCM, (intptr_t)&pcm) != 0;
 }
+
+#if CONFIG_PLATFORM & PLATFORM_HOSTED
+bool voice_flush_pcm(uint32_t generation)
+{
+    return voice_thread_id != 0 &&
+           queue_send(&voice_queue, Q_VOICE_FLUSH_PCM, (intptr_t)generation) != 0;
+}
+#endif
 
 void voice_pause_pcm(bool paused)
 {
@@ -496,6 +537,10 @@ static void voice_data_init(struct voice_thread_data *td)
     td->dst = NULL;
 #ifdef HAVE_ESPEAK
     td->pcm_sample_rate = 0;
+#if CONFIG_PLATFORM & PLATFORM_HOSTED
+    td->pcm_output_rate = 0;
+    td->pcm_pending_count = 0;
+#endif
     td->src.remcount = 0;
     td->src.pin[0] = voice_buf->spx_outbuf;
     td->src.pin[1] = voice_buf->spx_outbuf;
@@ -509,6 +554,40 @@ static bool voice_pcm_interrupted(uint32_t generation)
     return tts_request_cancelled(generation) || queue_peek_ex(&voice_queue, NULL, 0,
                         QPEEK_FILTER2(Q_VOICE_PLAY, Q_VOICE_KILL));
 }
+
+#if CONFIG_PLATFORM & PLATFORM_HOSTED
+/* The next uncommitted queue frame belongs only to the voice worker. Keep its
+ * partial contents across engine packets; otherwise tiny packets waste slots
+ * and cannot prefill the mixer's two output buffers. */
+static void voice_commit_pending_pcm(struct voice_thread_data *td)
+{
+    pcm_play_lock();
+    if (td->pcm_pending_count > 0)
+    {
+        unsigned int frame = voice_buf->frame_in % VOICE_FRAMES;
+        voice_buf_commit(td->pcm_pending_count);
+        voice_buf->frames[frame].frequency = td->pcm_output_rate;
+        td->pcm_pending_count = 0;
+    }
+    voice_start_playback();
+    pcm_play_unlock();
+}
+
+static bool voice_flush_pending_pcm(struct voice_thread_data *td,
+                                    uint32_t generation)
+{
+    if (voice_pcm_interrupted(generation))
+    {
+        td->pcm_pending_count = 0;
+        return false;
+    }
+    pcm_play_lock();
+    voice_pcm_buffering = false;
+    voice_commit_pending_pcm(td);
+    pcm_play_unlock();
+    return true;
+}
+#endif
 
 static bool voice_process_pcm(struct voice_thread_data *td,
                               const struct voice_pcm_info *pcm)
@@ -524,6 +603,21 @@ static bool voice_process_pcm(struct voice_thread_data *td,
     uint64_t resample_step = ((uint64_t)pcm->sample_rate << 16) / output_rate;
     if (resample_step == 0 || resample_step > INT32_MAX)
         return false;
+
+#if CONFIG_PLATFORM & PLATFORM_HOSTED
+    /* Finish any converted samples at their original rate before changing
+     * the DSP configuration. Cancellation discards only uncommitted data. */
+    if (td->pcm_pending_count > 0 && td->pcm_output_rate != output_rate)
+        voice_commit_pending_pcm(td);
+    td->pcm_output_rate = output_rate;
+    pcm_play_lock();
+    voice_pcm_buffering = true;
+    pcm_play_unlock();
+    int frame_count = MIN((size_t)VOICE_PCM_FRAME_COUNT,
+                         mixer_get_frame_size() / (2 * sizeof(int16_t)));
+    if (frame_count <= 0)
+        return false;
+#endif
 
     mixer_channel_set_amplitude(PCM_MIXER_CHAN_VOICE, MIX_AMP_UNITY);
     trigger_cpu_boost();
@@ -556,6 +650,9 @@ static bool voice_process_pcm(struct voice_thread_data *td,
         if (voice_pcm_interrupted(pcm->generation))
         {
             td->src.remcount = 0;
+#if CONFIG_PLATFORM & PLATFORM_HOSTED
+            td->pcm_pending_count = 0;
+#endif
             return false;
         }
 
@@ -565,6 +662,9 @@ static bool voice_process_pcm(struct voice_thread_data *td,
             sleep(0);
             continue;
         }
+#if CONFIG_PLATFORM & PLATFORM_HOSTED
+        dst.p16out += 2 * td->pcm_pending_count;
+#endif
 
         if (td->src.remcount == 0 && remaining > 0)
         {
@@ -579,16 +679,26 @@ static bool voice_process_pcm(struct voice_thread_data *td,
         }
 
         dst.remcount = 0;
+#if CONFIG_PLATFORM & PLATFORM_HOSTED
+        dst.bufcount = frame_count - td->pcm_pending_count;
+#else
         dst.bufcount = VOICE_PCM_FRAME_COUNT;
+#endif
 
         td->dst = &dst;
         dsp_process(td->dsp, &td->src, &dst, true);
         td->dst = NULL;
 
+#if CONFIG_PLATFORM & PLATFORM_HOSTED
+        td->pcm_pending_count += dst.remcount;
+        if (td->pcm_pending_count == frame_count)
+            voice_commit_pending_pcm(td);
+#else
         pcm_play_lock();
         voice_buf_commit(dst.remcount);
         voice_start_playback();
         pcm_play_unlock();
+#endif
 
         if (remaining == 0 && td->src.remcount == 0 && dst.bufcount > 0)
             return !voice_pcm_interrupted(pcm->generation);
@@ -640,6 +750,10 @@ static enum voice_state voice_message(struct voice_thread_data *td)
 
 #ifdef HAVE_ESPEAK
         td->pcm_sample_rate = 0;
+#if CONFIG_PLATFORM & PLATFORM_HOSTED
+        voice_pcm_buffering = false;
+        td->pcm_pending_count = 0;
+#endif
         dsp_configure(td->dsp, DSP_SET_FREQUENCY, VOICE_SAMPLE_RATE);
 #endif
 
@@ -671,6 +785,15 @@ static enum voice_state voice_message(struct voice_thread_data *td)
         queue_reply(&voice_queue, completed);
         break;
     }
+#if CONFIG_PLATFORM & PLATFORM_HOSTED
+    case Q_VOICE_FLUSH_PCM:
+    {
+        bool completed = voice_flush_pending_pcm(td, (uint32_t)td->ev.data);
+        td->ev.data = 0;
+        queue_reply(&voice_queue, completed);
+        break;
+    }
+#endif
 #endif
     case Q_VOICE_KILL:
 #ifdef HAVE_ESPEAK
@@ -688,7 +811,11 @@ static enum voice_state voice_message(struct voice_thread_data *td)
         queue_delete(&voice_queue);
         return VOICE_STATE_QUIT;
     case SYS_TIMEOUT:
-        if (voice_unplayed_frames())
+        if (voice_unplayed_frames()
+#if defined(HAVE_ESPEAK) && (CONFIG_PLATFORM & PLATFORM_HOSTED)
+            || td->pcm_pending_count > 0
+#endif
+           )
         {
             /* Waiting for PCM to finish */
             break;

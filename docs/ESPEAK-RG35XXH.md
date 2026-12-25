@@ -99,6 +99,21 @@ brightness is restored on normal exit. On Knulli the launcher also uses its
 bounded `brightness` helper for signal cleanup when sysfs is absent. A power
 cut or killing the launcher itself cannot guarantee restoration.
 
+## Speech buffering, 25 December 2026
+
+Alpha6 assembles small synthesis packets into mixer-sized PCM frames and prepares
+the mixer's two initial buffers before starting hosted playback. The final
+partial frame is explicitly flushed when an utterance ends, including short
+messages. Pause, cancellation and pending-frame timeout handling are preserved.
+The engine, speech parameters and OS audio-driver selection remain compatible.
+
+An actual queue/mixer regression reproduced an unwanted 1408-frame silence gap
+at 44.1 kHz in the previous path. The corrected path conserves samples without
+interior gaps across the tested packet sizes and sample rates. These controlled
+DSP tests establish software behavior; they do not prove that every audible
+stutter on a physical console has the same cause. A device listening test and,
+if needed, PipeWire/driver timing observations remain necessary.
+
 ## Software review, 14 December 2026
 
 Alpha3 adds the H700 display backend, repeated off/on tests, failed-write

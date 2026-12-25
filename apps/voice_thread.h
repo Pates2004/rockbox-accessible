@@ -1,4 +1,4 @@
-/* Modified for Rockbox Accessible; change notice dated 2026-10-21. */
+/* Modified for Rockbox Accessible; change notice dated 2026-12-25. */
 /***************************************************************************
  *             __________               __   ___.
  *   Open      \______   \ ____   ____ |  | _\_ |__   _______  ___
@@ -39,6 +39,10 @@ void voice_play_data(const void *start, size_t size,
 #ifdef HAVE_ESPEAK
 bool voice_play_pcm(const int16_t *samples, size_t count,
                     unsigned int sample_rate, uint32_t generation);
+#if CONFIG_PLATFORM & PLATFORM_HOSTED
+/* Make the current utterance's last partial PCM frame available for playback. */
+bool voice_flush_pcm(uint32_t generation);
+#endif
 void voice_pause_pcm(bool paused);
 uint32_t voice_pcm_elapsed_ms(void);
 struct voice_pcm_progress {

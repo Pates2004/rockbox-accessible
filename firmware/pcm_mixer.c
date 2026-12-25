@@ -561,3 +561,10 @@ unsigned int mixer_get_frequency(void)
 {
     return pcm_get_frequency();
 }
+
+#if CONFIG_PLATFORM & PLATFORM_HOSTED
+size_t mixer_get_frame_size(void)
+{
+    return mix_frame_size;
+}
+#endif

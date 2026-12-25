@@ -156,4 +156,9 @@ void mixer_set_frequency(unsigned int samplerate);
 /* Get output samplerate */
 unsigned int mixer_get_frequency(void);
 
+#if CONFIG_PLATFORM & PLATFORM_HOSTED
+/* Bytes in one prepared stereo PCM mixer frame. */
+size_t mixer_get_frame_size(void);
+#endif
+
 #endif /* PCM_MIXER_H */

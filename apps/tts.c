@@ -462,6 +462,11 @@ static void tts_worker(void)
 #ifndef SIMULATOR
             cpu_boost(false);
 #endif
+#if CONFIG_PLATFORM & PLATFORM_HOSTED
+            if (!tts_request_cancelled(expected) &&
+                !voice_flush_pcm(expected) && result == RB_ESPEAK_OK)
+                result = RB_ESPEAK_ERROR;
+#endif
             struct voice_pcm_progress progress;
             voice_pcm_get_progress(&progress);
             mutex_lock(&tts_mutex);

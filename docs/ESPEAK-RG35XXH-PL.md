@@ -102,6 +102,22 @@ launcher na Knulli korzysta też z polecenia `brightness` z limitem czasu,
 aby odtworzyć jasność po sygnale kończącym aplikację. Odcięcie zasilania lub
 zabicie samego launchera nie gwarantuje przywrócenia jasności.
 
+## Buforowanie mowy, 25 grudnia 2026
+
+Alpha6 składa małe porcje syntezy w ramki PCM i przygotowuje dwa początkowe
+bufory miksera przed rozpoczęciem odtwarzania na systemie hostującym. Ostatnia
+niepełna ramka jest wypuszczana po zakończeniu wypowiedzi, także krótkiej.
+Zachowano pauzę, anulowanie i ochronę oczekujących próbek przed przedwczesnym
+zakończeniem kanału. Silnik, parametry mowy i wybór sterownika OS są zgodne
+z dotychczasową integracją.
+
+Test rzeczywistej kolejki i miksera odtworzył niezamierzoną przerwę 1408 ramek
+przy 44,1 kHz w poprzedniej ścieżce. Po poprawce próbki są zachowane bez przerw
+wewnątrz sygnału dla sprawdzonych porcji i częstotliwości. Kontrolowany DSP
+potwierdza zachowanie kodu, ale nie dowodzi, że każde przerywanie na konsoli
+ma tę samą przyczynę. Nadal potrzebny jest odsłuch sprzętowy i ewentualny
+pomiar czasów PipeWire lub sterownika.
+
 ## Przegląd oprogramowania, 14 grudnia 2026
 
 Alpha3 dodaje obsługę wyświetlacza H700, testy wielokrotnego wygaszania i
