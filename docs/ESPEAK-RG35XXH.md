@@ -53,14 +53,25 @@ bookmarks and resume information first. `launch.log` is also in the app folder.
 | Select, three presses | Toggle the accessibility service group | F, three presses |
 | L1 | Hotkey; hold to stop playback | Q |
 | R1 | Quickscreen; hold for pitch controls | E |
+| F/Fn/Guide, short press | Lock/unlock keys | F11 |
+| Hold F/Fn/Guide | Exit Rockbox and return to the CFW | Hold F11 |
+| Volume +/− | Rockbox volume; both controls remain remappable | + / −; multimedia volume keys |
 | L2 + R2 | Key lock | Z + C |
 | Hold Start + R2 | Exit the application | Hold G + C |
 
-Up/Down adjust application volume during playback. Physical system volume and
-Power behavior also depend on the CFW. The Windows simulator accepts `+`/`-` for
-application volume. Standard Rockbox context-dependent mappings remain in use;
-plugins can have their own controls. Physical controller mapping, hardware
-volume, sleep/resume and remote headphone buttons need console testing.
+Up/Down also adjust application volume during playback. Linux reads the state
+of available volume keys directly when SDL does not forward multimedia keys;
+duplicate SDL delivery does not create an extra application press. It does not
+grab input or change the CFW's handlers, so the system may also adjust its own
+volume or handle brightness chords. Physical Power remains OS-owned.
+
+Both Fn actions are remappable in both profiles. Short Fn locks keys; it does
+not itself enable the screen curtain. Holding Fn also exits while locked,
+without a second short action on release. Other button activity cancels the
+pending standalone Fn gesture. The old lock and exit chords remain fallbacks.
+Existing all-System Fn rows inherit these defaults; explicitly customized or
+unassigned rows remain unchanged. Plugins can have their own controls. Physical
+key delivery, sleep/resume and remote headphone buttons still need console tests.
 
 
 The full shared button editor is available under System → Physical button settings. Both sticks are initially unassigned. See [button settings](ACCESSIBILITY-BUTTONS.md) for all inputs and Windows F1–F11 equivalents.

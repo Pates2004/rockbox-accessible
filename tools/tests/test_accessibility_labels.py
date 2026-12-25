@@ -46,6 +46,14 @@ class AccessibilityLabelTests(unittest.TestCase):
         self.assertIn('"system"', runtime)
         self.assertIn("LANG_TTS_SYSTEM", runtime)
 
+    def test_rg_exit_action_names_the_application_in_both_languages(self):
+        identifier = 'LANG_ACCESSIBILITY_SHUTDOWN'
+        self.assert_label(identifier, 'Shut down device', 'Wyłącz urządzenie')
+        self.assertEqual(phrases('english', target='rg35xxh')[identifier],
+                         dict(source='Exit Rockbox', dest='Exit Rockbox', voice='Exit Rockbox'))
+        self.assertEqual(phrases('polski', target='rg35xxh')[identifier],
+                         dict(source='Exit Rockbox', dest='Zamknij Rockboxa', voice='Zamknij Rockboxa'))
+
     def test_accessibility_menu_names(self):
         self.assert_label("LANG_VOICE", "Accessibility", "Dostępność")
         self.assert_label("LANG_TALKBOX_SETTINGS", "Talkbox settings", "Ustawienia Talkbox")

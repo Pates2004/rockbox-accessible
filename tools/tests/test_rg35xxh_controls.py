@@ -72,6 +72,15 @@ int main(void)
     }
     assert(!rg35xxh_controller_key(SDLK_f,true));
     assert(key_to_button(SDLK_f) == BUTTON_SELECT);
+    assert(rg35xxh_controller_key(SDLK_VOLUMEUP,true));
+    assert((rg35xxh_controller_buttons() & (BUTTON_VOL_UP|BUTTON_VOL_DOWN)) == BUTTON_VOL_UP);
+    assert(rg35xxh_controller_key(SDLK_VOLUMEDOWN,true));
+    assert((rg35xxh_controller_buttons() & (BUTTON_VOL_UP|BUTTON_VOL_DOWN)) == (BUTTON_VOL_UP|BUTTON_VOL_DOWN));
+    assert(rg35xxh_controller_key(SDLK_VOLUMEUP,false));
+    assert((rg35xxh_controller_buttons() & (BUTTON_VOL_UP|BUTTON_VOL_DOWN)) == BUTTON_VOL_DOWN);
+    assert(key_to_button(SDLK_PLUS) == BUTTON_VOL_UP && key_to_button(SDLK_MINUS) == BUTTON_VOL_DOWN);
+    rg35xxh_controller_release_keys();
+    assert(!(rg35xxh_controller_buttons() & (BUTTON_VOL_UP|BUTTON_VOL_DOWN)));
     rg35xxh_controller_key(SDLK_F1,true);
     rg35xxh_controller_close(); assert(!button_read_auxiliary() && !rg35xxh_controller_buttons());
     SDL_JoystickClose(virtual_joystick);
@@ -85,13 +94,39 @@ int main(void)
 @unittest.skipUnless(os.name == 'posix' and shutil.which('sdl2-config'), 'Requires WSL SDL2 development headers')
 class ControllerTests(unittest.TestCase):
     def test_virtual_controller_uses_actual_target_backend(self):
+        self.run_backend(CASES)
+
+    def test_simulator_volume_keys_remain_separate_from_function_and_release_cleanly(self):
+        self.run_backend(r'''
+int main(void)
+{
+    rg35xxh_controller_init();
+    assert(!rg35xxh_controller_buttons());
+    assert(rg35xxh_controller_key(SDLK_VOLUMEUP,true));
+    assert(rg35xxh_controller_buttons() == BUTTON_VOL_UP);
+    assert(rg35xxh_controller_key(SDLK_VOLUMEDOWN,true));
+    assert(rg35xxh_controller_buttons() == (BUTTON_VOL_UP|BUTTON_VOL_DOWN));
+    assert(rg35xxh_controller_key(SDLK_F11,true));
+    assert(button_read_auxiliary() == (1u << RG35XXH_AUX_GUIDE));
+    assert(rg35xxh_controller_key(SDLK_VOLUMEUP,false));
+    assert(rg35xxh_controller_buttons() == BUTTON_VOL_DOWN);
+    assert(key_to_button(SDLK_PLUS) == BUTTON_VOL_UP);
+    assert(key_to_button(SDLK_MINUS) == BUTTON_VOL_DOWN);
+    rg35xxh_controller_release_keys();
+    assert(!button_read_auxiliary() && !rg35xxh_controller_buttons());
+    rg35xxh_controller_close();
+    return 0;
+}
+''', '#define SIMULATOR\n#define RG35XXH\n#include <assert.h>\n')
+
+    def run_backend(self, cases, definitions=''):
         area = project_materials_root(ROOT) / 'controls-20261210' / ('controller-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ'))
         area.mkdir(parents=True)
         target = ROOT / 'firmware/target/hosted/sdl/rg35xxh'
         (area/'config.h').write_text('/* Target backend has no additional config dependencies. */\n')
         (area/'button.h').write_text('#include <stdbool.h>\n#define BUTTON_NONE 0\n#include "button-target.h"\n')
         unit = area/'controller.c'
-        unit.write_text('#include "'+(target/'button-target.c').as_posix()+'"\n'+CASES)
+        unit.write_text(definitions+'#include "'+(target/'button-target.c').as_posix()+'"\n'+cases)
         flags = shlex.split(subprocess.check_output(['sdl2-config','--cflags','--libs'],text=True))
         command = ['gcc','-std=c99','-O2','-Wall','-Wextra','-Werror','-fsanitize=undefined', '-fno-sanitize-recover=all',
                    '-I'+str(area),'-I'+str(target),str(unit),'-o',str(area/'controller'),*flags]
@@ -100,7 +135,7 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(result.returncode,0,result.stderr)
         result = subprocess.run([str(area/'controller')],env=dict(os.environ,SDL_VIDEODRIVER='dummy'),capture_output=True,text=True,timeout=30)
         (area/'run.log').write_text(result.stdout+result.stderr)
-        (area/'result.json').write_text(json.dumps(dict(exit=result.returncode,source_sha256=hashlib.sha256((target/'button-target.c').read_bytes()).hexdigest(),scope='Actual SDL virtual device and C target; no physical controller acceptance'),indent=2)+'\n')
+        (area/'result.json').write_text(json.dumps(dict(exit=result.returncode,sources={name:hashlib.sha256((target/name).read_bytes()).hexdigest() for name in ('button-target.c','button-target.h','volume-keys.h')},scope='Actual SDL virtual device or simulator C target; no physical controller acceptance'),indent=2)+'\n')
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 
 

@@ -19876,12 +19876,15 @@
   user: core
   <source>
     *: "Shut down device"
+    rg35xxh: "Exit Rockbox"
   </source>
   <dest>
     *: "Shut down device"
+    rg35xxh: "Exit Rockbox"
   </dest>
   <voice>
     *: "Shut down device"
+    rg35xxh: "Exit Rockbox"
   </voice>
 </phrase>
 <phrase>

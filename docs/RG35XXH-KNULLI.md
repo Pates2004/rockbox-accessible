@@ -103,8 +103,8 @@ speech do not.
 
 ## 5. Install the correct Rockbox package
 
-Download **`rockbox-mespeak-r49-rg35xxh-alpha6-20261225-portmaster.zip`** from
-[our release](https://github.com/Pates2004/rockbox-accessible/releases/tag/mespeak-r49-rg35xxh-alpha6-20261225).
+Download **`rockbox-mespeak-r49-rg35xxh-alpha7-20261226-portmaster.zip`** from
+[our release](https://github.com/Pates2004/rockbox-accessible/releases/tag/mespeak-r49-rg35xxh-alpha7-20261226).
 Files named `win` are PC simulators; `source.tar.gz` contains source code.
 
 Extract to `share\roms\ports`, corresponding to `/userdata/roms/ports`:
@@ -179,15 +179,22 @@ Physical inputs still need console validation.
 | R1 | Quickscreen | Quickscreen; hold for pitch/speed |
 | L1 | Context-dependent | Hotkey action; hold to stop |
 | Select three times | Toggle Talkbox / selected accessibility services | Same |
+| F/Fn/Guide, short | Lock/unlock keys | Same |
+| Hold F/Fn/Guide | Exit Rockbox to Knulli, including while locked | Same |
 | L2 + R2 together | Lock/unlock keys | Same |
 | Hold Start + R2 together | Exit the app to Knulli | Same |
 | Both sticks: directions and click | Unassigned until configured | Separate profile, also initially unassigned |
-| Volume +/− | App volume if the OS forwards those events | Same |
+| Volume +/− | Rockbox volume; remappable | Same |
 | Power | Knulli owns sleep/power management | Same |
 
 Plugins can have their own controls. Raw-button plugins may need individual
 remapping adapters. **Triple Select belongs to our app**, not Knulli's reader.
 The physical console F/Fn button is different from the PC keyboard's F key.
+The simulator uses F11 for physical F/Fn. Fn exits the application, not the
+console. Other button activity cancels its pending standalone gesture.
+Volume keys have a read-only Linux input path as well as SDL support; Knulli
+may also respond to those system keys. No input grabbing or system handler
+replacement is used. Physical behavior still needs handheld verification.
 
 ### Rockbox text entry
 
@@ -222,7 +229,9 @@ targets. Stick directions are digital inputs rather than proportional pointer
 movement.
 
 The parent menu provides hold timing, reset of both profiles and the control
-guide. Reset restores unassigned sticks and triple Select. Power remains
+guide. Reset restores unassigned sticks, triple Select, short Fn to lock/unlock
+and held Fn to exit the application. An older all-System Fn row inherits these
+defaults; customized or fully unassigned Fn rows remain unchanged. Power remains
 OS-owned. F/Fn/Guide and media buttons are assignable only if the OS actually
 exposes them to the application.
 

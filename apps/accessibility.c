@@ -155,6 +155,29 @@ static void accessibility_default_gestures(uint8_t *mapping)
     mapping[ACCESSIBILITY_DOUBLE_HOLD_SLOT] = ACCESSIBILITY_ACTION_CONTEXT;
 }
 
+#ifdef RG35XXH
+static void accessibility_default_function_button(
+    uint8_t mapping[ACCESSIBILITY_BUTTON_COUNT][ACCESSIBILITY_BUTTON_SLOT_COUNT],
+    bool inherited_only)
+{
+    for (unsigned int index = 0; index < ACCESSIBILITY_BUTTON_COUNT; ++index)
+    {
+        if (physical_controls[index].button != BUTTON_AUXILIARY(RG35XXH_AUX_GUIDE))
+            continue;
+        /* An all-System row inherits the current defaults. Preserve every
+         * explicitly customized row, including an entirely unassigned one. */
+        if (inherited_only)
+            for (unsigned int slot = 0; slot < ACCESSIBILITY_BUTTON_SLOT_COUNT; ++slot)
+                if (mapping[index][slot] != ACCESSIBILITY_ACTION_SYSTEM)
+                    return;
+        memset(mapping[index], ACCESSIBILITY_ACTION_NONE, ACCESSIBILITY_BUTTON_SLOT_COUNT);
+        mapping[index][ACCESSIBILITY_BUTTON_SINGLE] = ACCESSIBILITY_ACTION_LOCK;
+        mapping[index][ACCESSIBILITY_BUTTON_HOLD] = ACCESSIBILITY_ACTION_SHUTDOWN;
+        return;
+    }
+}
+#endif
+
 static void accessibility_default_buttons(
     uint8_t mapping[ACCESSIBILITY_BUTTON_COUNT][ACCESSIBILITY_BUTTON_SLOT_COUNT])
 {
@@ -168,6 +191,9 @@ static void accessibility_default_buttons(
         if (flags & ACCESSIBILITY_CONTROL_SHORTCUT)
             mapping[index][ACCESSIBILITY_BUTTON_TRIPLE] = ACCESSIBILITY_ACTION_SHORTCUT;
     }
+#ifdef RG35XXH
+    accessibility_default_function_button(mapping, false);
+#endif
 }
 
 static void accessibility_defaults(struct accessibility_config *result)
@@ -610,6 +636,10 @@ static bool accessibility_parse(const char *buffer, size_t length,
     }
     if (cursor != end || !accessibility_launch_valid(candidate))
         return false;
+#ifdef RG35XXH
+    accessibility_default_function_button(candidate->buttons, true);
+    accessibility_default_function_button(candidate->playback_buttons, true);
+#endif
     *result = *candidate;
     return true;
 }
@@ -1246,6 +1276,10 @@ static int physical_action(const struct accessibility_button_event *event,
     bool volume_button = flags & (ACCESSIBILITY_CONTROL_VOLUME_UP | ACCESSIBILITY_CONTROL_VOLUME_DOWN);
     if (locked && mapping != ACCESSIBILITY_ACTION_LOCK &&
         mapping != ACCESSIBILITY_ACTION_SHORTCUT &&
+#ifdef RG35XXH
+        !(raw == BUTTON_AUXILIARY(RG35XXH_AUX_GUIDE) &&
+          event->slot == ACCESSIBILITY_BUTTON_HOLD && mapping == ACCESSIBILITY_ACTION_SHUTDOWN) &&
+#endif
         mapping != ACCESSIBILITY_ACTION_VOLUP && mapping != ACCESSIBILITY_ACTION_VOLDOWN &&
         !(volume_button && (mapping == ACCESSIBILITY_ACTION_NONE || mapping == ACCESSIBILITY_ACTION_SYSTEM)))
         return ACTION_UNKNOWN;
@@ -1337,6 +1371,25 @@ bool accessibility_handle_button(int button, int context, bool locked, int *acti
             else if (!(button & BUTTON_REPEAT))
                 physical_contact |= raw & BUTTON_MAIN;
         }
+#ifdef RG35XXH
+        /* Function is also a CFW chord modifier. Other button activity must
+         * cancel its pending standalone lock/exit gesture. */
+        if (raw != BUTTON_AUXILIARY(RG35XXH_AUX_GUIDE) || physical_contact)
+        {
+            for (unsigned int index = 0; index < ACCESSIBILITY_BUTTON_COUNT; ++index)
+                if (physical_controls[index].button == BUTTON_AUXILIARY(RG35XXH_AUX_GUIDE))
+                {
+                    accessibility_buttons_process(&button_recognizers[index],
+                        ACCESSIBILITY_BUTTON_CANCEL, index, 1, now);
+                    break;
+                }
+            if (raw == BUTTON_AUXILIARY(RG35XXH_AUX_GUIDE))
+            {
+                *action = ACTION_NONE;
+                return true;
+            }
+        }
+#endif
         if (!auxiliary && (raw & physical_blocked))
         {
             if (button & (BUTTON_REL | BUTTON_REPEAT))

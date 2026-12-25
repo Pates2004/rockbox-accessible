@@ -53,14 +53,27 @@ i wznowienie. Nie nadpisuj bez sprawdzenia używanego profilu.
 | Select trzy razy | Przełączenie grupy usług dostępności | F trzy razy |
 | L1 | Skrót; przytrzymanie zatrzymuje odtwarzanie | Q |
 | R1 | Szybkie ustawienia; przytrzymanie otwiera tempo/wysokość | E |
+| F/Fn/Guide, krótko | Blokada/odblokowanie klawiszy | F11 |
+| Przytrzymanie F/Fn/Guide | Zamknięcie Rockboxa i powrót do systemu konsoli | Przytrzymanie F11 |
+| Głośność +/− | Głośność Rockboxa; oba przyciski pozostają przypisywalne | + / −; klawisze multimedialne głośności |
 | L2 + R2 | Blokada klawiszy | Z + C |
 | Przytrzymanie Start + R2 | Wyjście z aplikacji | Przytrzymanie G + C |
 
-Góra/dół podczas odtwarzania zmienia głośność aplikacji. Fizyczna regulacja
-systemowa i Power zależą również od systemu konsoli. W symulatorze można używać
-`+` i `-` do głośności aplikacji. Pozostają standardowe mapowania Rockboksa zależne
-od kontekstu; pluginy mogą mieć własne sterowanie. Kontroler, głośność sprzętowa,
-usypianie/wznawianie i przyciski słuchawek wymagają prób na konsoli.
+Góra/dół również zmienia głośność podczas odtwarzania. Linux odczytuje stan
+dostępnych klawiszy głośności także wtedy, gdy SDL nie przekazuje klawiszy
+multimedialnych. Powtórne zgłoszenie przez SDL nie dodaje drugiego naciśnięcia
+w aplikacji. Rockbox nie przejmuje wejścia na wyłączność ani nie zmienia obsługi
+w CFW, więc system może również zmieniać własną głośność lub obsługiwać skróty
+jasności. Fizyczny Power nadal należy do systemu.
+
+Obie akcje Fn są przypisywalne w obu profilach. Krótkie Fn blokuje klawisze;
+samo nie włącza kurtyny ekranu. Przytrzymanie zamyka aplikację także podczas
+blokady, bez dodatkowej krótkiej akcji po puszczeniu. Inny przycisk anuluje
+oczekującą samodzielną akcję Fn. Stare kombinacje blokady i wyjścia pozostają
+zapasowe. Wcześniejsze wiersze Fn z samymi ustawieniami systemowymi otrzymują
+nowe domyślne akcje; własne przypisania i całkowite wyłączenie Fn są zachowane.
+Dodatki mogą mieć własne sterowanie. Fizyczne klawisze, usypianie/wznawianie
+i przyciski słuchawek nadal wymagają prób na konsoli.
 
 
 Pełny wspólny edytor jest w System → Ustawienia przycisków fizycznych. Oba analogi są początkowo nieprzypisane. Wszystkie wejścia i odpowiedniki F1–F11 w Windows opisano w [ustawieniach przycisków](ACCESSIBILITY-BUTTONS-PL.md).

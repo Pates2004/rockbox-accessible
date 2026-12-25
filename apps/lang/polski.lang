@@ -19813,12 +19813,15 @@
   user: core
   <source>
     *: "Shut down device"
+    rg35xxh: "Exit Rockbox"
   </source>
   <dest>
     *: "Wyłącz urządzenie"
+    rg35xxh: "Zamknij Rockboxa"
   </dest>
   <voice>
     *: "Wyłącz urządzenie"
+    rg35xxh: "Zamknij Rockboxa"
   </voice>
 </phrase>
 <phrase>

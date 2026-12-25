@@ -83,8 +83,9 @@ class PortableControlsTests(unittest.TestCase):
                          [lib.portable_option(index) for index in range(lib.portable_options())])
         self.assertNotIn(self.constant("ACCESSIBILITY_ACTION_CURTAIN"),
                          [lib.portable_option(index) for index in range(lib.portable_options())])
-        for index in range(1, 17):
+        for index in range(1, 16):
             self.assertFalse(lib.portable_override(index, self.constant("CONTEXT_STD")))
+        self.assertTrue(lib.portable_override(16, self.constant("CONTEXT_STD")))
         self.assertTrue(lib.portable_override(0, self.constant("CONTEXT_STD")))
         self.assertFalse(lib.portable_override(0, self.constant("CONTEXT_PLUGIN")))
 
@@ -151,6 +152,97 @@ class PortableControlsTests(unittest.TestCase):
             lib.portable_trial(26, 0, self.constant("ACCESSIBILITY_ACTION_OK"), 0)
             self.assertEqual(lib.portable_slot(26, 0, 0), 0)
             self.assertEqual(lib.probe_disk_content(), before)
+
+
+    def test_function_defaults_and_reset_in_both_profiles(self):
+        lib = self.library
+        for playback in (0, 1):
+            expected = ("ACCESSIBILITY_ACTION_LOCK", "ACCESSIBILITY_ACTION_NONE",
+                        "ACCESSIBILITY_ACTION_NONE", "ACCESSIBILITY_ACTION_SHUTDOWN")
+            for slot, action in enumerate(expected):
+                self.assertEqual(lib.portable_slot(16, slot, playback), self.constant(action))
+            lib.portable_assign(16, 0, self.constant("ACCESSIBILITY_ACTION_BATTERY"), playback)
+            self.assertTrue(lib.portable_reset(playback))
+            self.assertEqual(lib.portable_slot(16, 0, playback), self.constant("ACCESSIBILITY_ACTION_LOCK"))
+            self.assertEqual(lib.portable_slot(16, 3, playback), self.constant("ACCESSIBILITY_ACTION_SHUTDOWN"))
+
+    def test_function_tap_unlocks_and_hold_exits_once_without_tap_on_release(self):
+        lib = self.library
+        for playback, name in ((0, "CONTEXT_STD"), (1, "CONTEXT_WPS")):
+            for locked in (False, True):
+                with self.subTest(playback=playback, locked=locked):
+                    self.setUp()
+                    context = self.constant(name)
+                    key = lib.portable_key(16)
+                    lib.probe_button(key, 0, context, locked)
+                    self.assertEqual(lib.probe_button(key | 0x2000000, 50, context, locked),
+                                     self.constant("ACTION_STD_KEYLOCK"))
+                    self.assertEqual(lib.probe_extra(1), 0)
+                    lib.probe_button(key, 1000, context, locked)
+                    lib.probe_button(0, 1700, context, locked)
+                    self.assertEqual(lib.probe_extra(1), 1)
+                    lib.probe_button(key | 0x4000000, 1800, context, locked)
+                    self.assertNotEqual(lib.probe_button(key | 0x2000000, 1850, context, locked),
+                                        self.constant("ACTION_STD_KEYLOCK"))
+                    self.assertEqual(lib.probe_extra(1), 1)
+
+    def test_exit_while_locked_is_limited_to_held_function(self):
+        lib = self.library
+        context = self.constant("CONTEXT_STD")
+        for index, slot in ((17, 3), (16, 0)):
+            self.setUp()
+            lib.portable_assign(index, slot, self.constant("ACCESSIBILITY_ACTION_SHUTDOWN"), 0)
+            key = lib.portable_key(index)
+            lib.probe_button(key, 0, context, True)
+            if slot == 3:
+                lib.probe_button(0, 700, context, True)
+            lib.probe_button(key | 0x2000000, 800 if slot == 3 else 50, context, True)
+            self.assertEqual(lib.probe_extra(1), 0)
+
+    def test_all_system_function_inherits_new_defaults_without_rewriting_file(self):
+        lib = self.library
+        for slot in range(4):
+            lib.portable_assign(16, slot, self.constant("ACCESSIBILITY_ACTION_SYSTEM"), 0)
+        lib.portable_assign(17, 0, self.constant("ACCESSIBILITY_ACTION_BATTERY"), 0)
+        lib.portable_assign(16, 0, self.constant("ACCESSIBILITY_ACTION_TIME"), 1)
+        self.assertTrue(lib.probe_save())
+        before = lib.probe_disk_content()
+        lib.probe_reload()
+        self.assertEqual(lib.probe_disk_content(), before)
+        self.assertEqual(lib.portable_slot(16, 0, 0), self.constant("ACCESSIBILITY_ACTION_LOCK"))
+        self.assertEqual(lib.portable_slot(16, 3, 0), self.constant("ACCESSIBILITY_ACTION_SHUTDOWN"))
+        self.assertEqual(lib.portable_slot(17, 0, 0), self.constant("ACCESSIBILITY_ACTION_BATTERY"))
+        self.assertEqual(lib.portable_slot(16, 0, 1), self.constant("ACCESSIBILITY_ACTION_TIME"))
+
+    def test_custom_function_rows_remain_exact_including_fully_unassigned(self):
+        lib = self.library
+        for values in ((0, 0, 0, 0),
+                       (self.constant("ACCESSIBILITY_ACTION_SYSTEM"),
+                        self.constant("ACCESSIBILITY_ACTION_BATTERY"),
+                        self.constant("ACCESSIBILITY_ACTION_SYSTEM"),
+                        self.constant("ACCESSIBILITY_ACTION_SYSTEM"))):
+            self.setUp()
+            for playback in (0, 1):
+                for slot, value in enumerate(values):
+                    lib.portable_assign(16, slot, value, playback)
+            self.assertTrue(lib.probe_save())
+            lib.probe_reload()
+            for playback in (0, 1):
+                self.assertEqual(tuple(lib.portable_slot(16, s, playback) for s in range(4)), values)
+
+    def test_function_volume_chord_cancels_standalone_lock_and_exit_in_both_orders(self):
+        lib = self.library
+        context = self.constant("CONTEXT_STD")
+        function, volume = lib.portable_key(16), lib.portable_key(14)
+        for first, second in ((function, volume), (volume, function)):
+            self.setUp()
+            lib.probe_button(first, 0, context, False)
+            lib.probe_button(second, 100, context, False)
+            lib.probe_button(0, 800, context, False)
+            lib.probe_button(volume | 0x2000000, 850, context, False)
+            self.assertNotEqual(lib.probe_button(function | 0x2000000, 900, context, False),
+                                self.constant("ACTION_STD_KEYLOCK"))
+            self.assertEqual(lib.probe_extra(1), 0)
 
 
 class GenericControlsTests(unittest.TestCase):

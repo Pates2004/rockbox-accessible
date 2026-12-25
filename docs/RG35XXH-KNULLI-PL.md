@@ -108,8 +108,8 @@ odtwarzanie i mowa w Rockboxie go nie potrzebują.
 
 ## 5. Wgranie właściwego Rockboxa
 
-Pobierz **`rockbox-mespeak-r49-rg35xxh-alpha6-20261225-portmaster.zip`** z
-[naszego wydania](https://github.com/Pates2004/rockbox-accessible/releases/tag/mespeak-r49-rg35xxh-alpha6-20261225).
+Pobierz **`rockbox-mespeak-r49-rg35xxh-alpha7-20261226-portmaster.zip`** z
+[naszego wydania](https://github.com/Pates2004/rockbox-accessible/releases/tag/mespeak-r49-rg35xxh-alpha7-20261226).
 Pliki `win` są symulatorem dla komputera, a `source.tar.gz` to źródła.
 
 Rozpakuj ZIP do `share\roms\ports`, czyli `/userdata/roms/ports` na konsoli.
@@ -188,16 +188,23 @@ potwierdzenia na konsoli.
 | R1 | Szybkie ustawienia | Szybkie ustawienia; przytrzymanie: tempo/wysokość |
 | L1 | Zależnie od ekranu | Akcja skrótu; przytrzymanie: zatrzymanie |
 | Select trzy razy | Przełącz Talkbox / wybrane usługi dostępności | To samo |
+| F/Fn/Guide, krótko | Blokada/odblokowanie klawiszy | To samo |
+| Przytrzymanie F/Fn/Guide | Zamknięcie Rockboxa i powrót do Knulli, także podczas blokady | To samo |
 | L2 + R2 razem | Blokada/odblokowanie klawiszy | To samo |
 | Start + R2, przytrzymaj oba | Zakończenie aplikacji i powrót do Knulli | To samo |
 | Oba analogi: kierunki i klik | Nieprzypisane, dopóki sam ich nie ustawisz | Osobny profil, również domyślnie nieprzypisany |
-| Głośność +/− | Regulacja aplikacji, jeśli OS przekazuje zdarzenia | To samo |
+| Głośność +/− | Głośność Rockboxa; przyciski pozostają przypisywalne | To samo |
 | Power | Usypianie/zasilanie obsługiwane przez Knulli | To samo |
 
 Funkcje dodatków mogą mieć własne sterowanie. Nie każdy dodatek czytający surowe
 przyciski korzysta ze wspólnego remapowania. **Potrójny Select jest skrótem
 naszej aplikacji**, nie skrótem czytnika Knulli. Przycisk F/Fn na obudowie i
 klawisz F na komputerze to dwie różne rzeczy.
+Symulator używa F11 jako fizycznego F/Fn. Fn zamyka aplikację, nie konsolę.
+Inny przycisk anuluje oczekującą samodzielną akcję Fn. Klawisze głośności mają
+obsługę przez SDL i odczyt stanu wejścia Linuxa; Knulli może również reagować
+na te systemowe klawisze. Rockbox nie przejmuje wejścia na wyłączność ani nie
+zastępuje systemowej obsługi. Zachowanie sprzętu pozostaje do sprawdzenia.
 
 ### Wpisywanie tekstu w klawiaturze Rockboxa
 
@@ -236,7 +243,10 @@ nie przesuwa wskaźnika proporcjonalnie do wychylenia.
 
 Menu nadrzędne pozwala ustawić czas przytrzymania, zresetować oba profile oraz
 otworzyć przewodnik po sterowaniu. Reset przywraca nieprzypisane analogi i
-potrójny Select. Power pozostaje przyciskiem systemowym. F/Fn/Guide i przyciski
+potrójny Select oraz krótkie Fn do blokady i przytrzymanie Fn do zamknięcia
+aplikacji. Starszy wiersz Fn z samymi ustawieniami systemowymi otrzymuje te
+domyślne akcje; własne przypisania i całkowite wyłączenie Fn są zachowane.
+Power pozostaje przyciskiem systemowym. F/Fn/Guide i przyciski
 multimedialne są przypisywalne tylko wtedy, gdy system rzeczywiście je przekazuje.
 
 ## 8. Muzyka, mowa i ustawienia dostępności

@@ -315,6 +315,7 @@ target/hosted/anbernic/powermgmt-rgnano.c
 target/hosted/sdl/rg35xxh/button-target.c
 #ifndef SIMULATOR
 target/hosted/sdl/rg35xxh/platform-rg35xxh.c
+target/hosted/sdl/rg35xxh/volume-keys.c
 #else
 target/hosted/sdl/rg35xxh/platform-rg35xxh-sim.c
 #endif

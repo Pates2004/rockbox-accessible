@@ -3238,9 +3238,20 @@ int main(void)
                 self.assertNotIn(identifier[1], records[language])
                 sections = {}
                 for section in ["source", "dest", "voice"]:
-                    match = re.search(r'<' + section + r'>\s*\*: "([^"\n]+)"\s*</' + section + r'>', phrase)
+                    match = re.search(r'<' + section + r'>(.*?)</' + section + r'>', phrase, re.S)
                     self.assertIsNotNone(match, (language, identifier[1], section))
-                    sections[section] = match[1]
+                    values = {}
+                    for line in match[1].strip().splitlines():
+                        entry = re.fullmatch(r'\s*(\*|rg35xxh): "([^"\n]+)"\s*', line)
+                        self.assertIsNotNone(entry, (language, identifier[1], section, line))
+                        self.assertNotIn(entry[1], values)
+                        values[entry[1]] = entry[2]
+                    self.assertIn('*', values)
+                    if 'rg35xxh' in values:
+                        self.assertEqual(identifier[1], 'LANG_ACCESSIBILITY_SHUTDOWN')
+                        self.assertEqual(values['rg35xxh'],
+                            'Zamknij Rockboxa' if language == 'polski' and section != 'source' else 'Exit Rockbox')
+                    sections[section] = values['*']
                 records[language][identifier[1]] = sections
         self.assertGreaterEqual(len(records["english"]), 34)
         self.assertEqual(set(records["english"]), set(records["polski"]))

@@ -8,33 +8,42 @@
 #include <stdlib.h>
 #include "config.h"
 #include "button.h"
+#include "volume-keys.h"
 
 static SDL_atomic_t keyboard_auxiliary;
 static SDL_atomic_t controller_auxiliary;
+static SDL_atomic_t keyboard_volume;
 
 bool rg35xxh_controller_key(int key, bool pressed)
 {
     /* F1..F5: left up/down/left/right/click. F6..F10: right equivalents.
      * F11 represents the controller's separate Function/Guide button. */
-    int index;
+    SDL_atomic_t *state = &keyboard_auxiliary;
+    int mask;
     if (key >= SDLK_F1 && key <= SDLK_F10)
-        index = RG35XXH_AUX_LEFT_UP + key - SDLK_F1;
+        mask = 1 << (RG35XXH_AUX_LEFT_UP + key - SDLK_F1);
     else if (key == SDLK_F11)
-        index = RG35XXH_AUX_GUIDE;
+        mask = 1 << RG35XXH_AUX_GUIDE;
+    else if (key == SDLK_VOLUMEUP || key == SDLK_VOLUMEDOWN)
+    {
+        state = &keyboard_volume;
+        mask = key == SDLK_VOLUMEUP ? BUTTON_VOL_UP : BUTTON_VOL_DOWN;
+    }
     else
         return false;
     int before, after;
     do
     {
-        before = SDL_AtomicGet(&keyboard_auxiliary);
-        after = pressed ? before | (1 << index) : before & ~(1 << index);
-    } while (!SDL_AtomicCAS(&keyboard_auxiliary, before, after));
+        before = SDL_AtomicGet(state);
+        after = pressed ? before | mask : before & ~mask;
+    } while (!SDL_AtomicCAS(state, before, after));
     return true;
 }
 
 void rg35xxh_controller_release_keys(void)
 {
     SDL_AtomicSet(&keyboard_auxiliary, 0);
+    SDL_AtomicSet(&keyboard_volume, 0);
 }
 
 unsigned int button_read_auxiliary(void)
@@ -149,9 +158,14 @@ void rg35xxh_controller_event(const SDL_Event *event)
     SDL_AtomicSet(&controller_state, bits);
     SDL_AtomicSet(&controller_auxiliary, auxiliary);
 }
-int rg35xxh_controller_buttons(void) { return SDL_AtomicGet(&controller_state); }
+int rg35xxh_controller_buttons(void)
+{
+    return SDL_AtomicGet(&controller_state) |
+        rg35xxh_volume_buttons((unsigned int)SDL_AtomicGet(&keyboard_volume));
+}
 void rg35xxh_controller_close(void)
 {
+    rg35xxh_volume_close();
     if (controller) SDL_GameControllerClose(controller);
     controller = NULL;
     SDL_AtomicSet(&controller_state, 0);
@@ -162,6 +176,6 @@ void rg35xxh_controller_close(void)
 #else
 void rg35xxh_controller_init(void) { rg35xxh_controller_release_keys(); }
 void rg35xxh_controller_event(const SDL_Event *event) { (void)event; }
-int rg35xxh_controller_buttons(void) { return 0; }
+int rg35xxh_controller_buttons(void) { return SDL_AtomicGet(&keyboard_volume); }
 void rg35xxh_controller_close(void) { rg35xxh_controller_release_keys(); }
 #endif
