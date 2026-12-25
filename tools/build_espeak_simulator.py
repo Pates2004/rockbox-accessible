@@ -236,7 +236,7 @@ def main():
     elif arguments.target == "hibyr1":
         version = "0ed3734e5e-espeak-r34-hibyr1-" + ("win-alpha20-20261025" if windows else "alpha15-20261023")
     elif arguments.target == "rg35xxh":
-        version = "mespeak-r49-rg35xxh-" + ("win-" if windows else "") + "alpha4-20261224"
+        version = "mespeak-r49-rg35xxh-" + ("win-" if windows else "") + "alpha5-20261225"
     if provenance.get('delivery_version') == 'r49' and arguments.target != 'rg35xxh':
         version = "mespeak-r49-" + target_slug + ("-win-" if windows else "-") + "alpha1-20261207"
     if arguments.version:

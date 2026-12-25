@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 #define _POSIX_C_SOURCE 200809L
+#include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <glob.h>
@@ -82,8 +83,68 @@ static bool find_attribute(const char *directory, const char *attribute,
     return found;
 }
 
+static int batteryplus_percent(bool *available)
+{
+    const char *path = "/tmp/battery.percent";
+#ifdef RG35XXH_PLATFORM_TEST
+    const char *test_path = getenv("RG35XXH_TEST_BATTERYPLUS");
+    if (test_path) path = test_path;
+#endif
+    *available = false;
+    int fd = open(path, O_RDONLY | O_NONBLOCK);
+    if (fd < 0)
+    {
+        *available = errno != ENOENT && errno != ENOTDIR;
+        return -1;
+    }
+    struct stat information;
+    if (fstat(fd, &information) || !S_ISREG(information.st_mode))
+    {
+        close(fd);
+        return -1;
+    }
+    *available = true;
+    FILE *file = fdopen(fd, "r");
+    if (!file)
+    {
+        close(fd);
+        return -1;
+    }
+    char text[64];
+    size_t length = fread(text, 1, sizeof(text), file);
+    bool complete = !ferror(file) && feof(file) && length < sizeof(text);
+    fclose(file);
+    if (!complete) return -1;
+    while (length && isspace((unsigned char)text[length - 1])) --length;
+    if (!length) return -1;
+    int value = 0;
+    for (size_t i = 0; i < length; ++i)
+    {
+        if (text[i] < '0' || text[i] > '9') return -1;
+        value = value * 10 + text[i] - '0';
+        if (value > 100) return -1;
+    }
+    return value;
+}
+
 int rg35xxh_battery_percent(void)
 {
+    static int last_batteryplus = -1;
+    bool available;
+    int percent = batteryplus_percent(&available);
+    if (percent >= 0)
+    {
+        __atomic_store_n(&last_batteryplus, percent, __ATOMIC_RELAXED);
+        return percent;
+    }
+    /* Match Knulli: do not jump to the raw gauge during a partial rewrite. */
+    if (available)
+    {
+        percent = __atomic_load_n(&last_batteryplus, __ATOMIC_RELAXED);
+        if (percent >= 0) return percent;
+    }
+    else
+        __atomic_store_n(&last_batteryplus, -1, __ATOMIC_RELAXED);
     char path[RG35XXH_PATH_MAX];
     return find_attribute("power_supply", "capacity", "Battery", path, sizeof(path))
         ? read_number(path, 100) : -1;

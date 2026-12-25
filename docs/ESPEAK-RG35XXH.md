@@ -71,6 +71,10 @@ Open **Settings -> Console**. Its lists use shared spoken labels and item indice
 
 - **System and battery:** actual available battery percentage, brightness and
   CFW name. Missing or invalid readings are unavailable, never a fake 0%.
+  BatteryPlus (`/tmp/battery.percent`) takes precedence when available, matching
+  Knulli's calibrated percentage. A transient empty/invalid update retains the
+  last valid sample; without that source the system battery's sysfs percentage
+  is used. Rockbox does not add its own calibration or a fixed correction.
 - **Bluetooth:** power/state, discovery, device selection, connect/disconnect,
   pairing/trust and confirmed removal. Pairing uses a NoInputNoOutput agent for
   compatible headphones; devices needing an interactive PIN/confirmation may

@@ -108,8 +108,8 @@ odtwarzanie i mowa w Rockboxie go nie potrzebują.
 
 ## 5. Wgranie właściwego Rockboxa
 
-Pobierz **`rockbox-mespeak-r49-rg35xxh-alpha4-20261224-portmaster.zip`** z
-[naszego wydania](https://github.com/Pates2004/rockbox-accessible/releases/tag/mespeak-r49-rg35xxh-alpha4-20261224).
+Pobierz **`rockbox-mespeak-r49-rg35xxh-alpha5-20261225-portmaster.zip`** z
+[naszego wydania](https://github.com/Pates2004/rockbox-accessible/releases/tag/mespeak-r49-rg35xxh-alpha5-20261225).
 Pliki `win` są symulatorem dla komputera, a `source.tar.gz` to źródła.
 
 Rozpakuj ZIP do `share\roms\ports`, czyli `/userdata/roms/ports` na konsoli.

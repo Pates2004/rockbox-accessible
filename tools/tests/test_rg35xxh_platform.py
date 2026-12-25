@@ -48,6 +48,24 @@ def worker(library):
         result['actual'] = os.getpid()
     elif request['operation'] == 'battery':
         result['value'] = native.rg35xxh_battery_percent()
+    elif request['operation'] == 'battery_sequence':
+        path = Path(os.environ['RG35XXH_TEST_BATTERYPLUS'])
+        result['values'] = []
+        for value in request['values']:
+            if value is None:
+                path.unlink(missing_ok=True)
+            else:
+                path.write_text(value)
+            result['values'].append(native.rg35xxh_battery_percent())
+    elif request['operation'] == 'battery_pipe':
+        # An owned kernel pipe also works on NTFS, which cannot host mkfifo.
+        read_fd, write_fd = os.pipe()
+        try:
+            os.environ['RG35XXH_TEST_BATTERYPLUS'] = '/proc/self/fd/'+str(read_fd)
+            result['value'] = native.rg35xxh_battery_percent()
+        finally:
+            os.close(write_fd)
+            os.close(read_fd)
     elif request['operation'] == 'brightness':
         result['before'] = native.rg35xxh_brightness_percent()
         result['accepted'] = [native.rg35xxh_set_brightness(value) for value in request.get('values', [])]
@@ -141,6 +159,7 @@ class PlatformTests(unittest.TestCase):
 
     def call(self, operation, **values):
         environment = dict(os.environ, RG35XXH_TEST_SYSFS=str(self.sysfs),
+                           RG35XXH_TEST_BATTERYPLUS=str(self.directory/'battery.percent'),
                            RG35XXH_TEST_MOUNTS=str(self.directory/'mounts'), PATH=str(self.bin)+':/usr/bin:/bin')
         result = subprocess.run([sys.executable, '-B', str(Path(__file__)), '--worker', str(self.library)],
             input=json.dumps(dict(operation=operation, **values)), text=True, capture_output=True,
@@ -186,6 +205,55 @@ class PlatformTests(unittest.TestCase):
             with self.subTest(value=value):
                 self.write('class/power_supply/actual/capacity', value)
                 self.assertEqual(self.call('battery')['value'], -1)
+
+    def test_batteryplus_precedes_raw_capacity_and_accepts_boundaries(self):
+        self.write('class/power_supply/actual/type', 'Battery\n')
+        self.write('class/power_supply/actual/capacity', '73\n')
+        path = self.directory/'battery.percent'
+        for text, expected in (('56\n', 56), ('0\n', 0), ('100 \n', 100),
+                               ('42\r\n', 42), ('00057\t\n', 57)):
+            with self.subTest(text=text):
+                path.write_text(text)
+                self.assertEqual(self.call('battery')['value'], expected)
+
+    def test_batteryplus_does_not_require_sysfs_percentage(self):
+        (self.directory/'battery.percent').write_text('61\n')
+        self.assertEqual(self.call('battery')['value'], 61)
+
+    def test_invalid_first_batteryplus_sample_uses_sysfs(self):
+        self.write('class/power_supply/actual/type', 'Battery\n')
+        self.write('class/power_supply/actual/capacity', '73\n')
+        for text in ('', ' \n', '-1\n', '+44\n', '101\n', '42bad\n',
+                     '4 2\n', '42\n99\n', '9'*80, '42\0\n'):
+            with self.subTest(text=text):
+                (self.directory/'battery.percent').write_text(text)
+                self.assertEqual(self.call('battery')['value'], 73)
+
+    def test_invalid_batteryplus_without_any_measurement_is_unknown(self):
+        (self.directory/'battery.percent').write_text('invalid\n')
+        self.assertEqual(self.call('battery')['value'], -1)
+
+    def test_batteryplus_transient_rewrite_and_source_disappearance(self):
+        self.write('class/power_supply/actual/type', 'Battery\n')
+        self.write('class/power_supply/actual/capacity', '73\n')
+        result = self.call('battery_sequence',
+                           values=['56\n', '', '101\n', '55\n', None, 'bad', '57\n', None])
+        self.assertEqual(result['values'], [56, 56, 56, 55, 73, 73, 57, 73])
+
+    def test_batteryplus_tracks_new_samples_without_clamping(self):
+        result = self.call('battery_sequence', values=['71\n', '70\n', '69\n', '100\n', '0\n'])
+        self.assertEqual(result['values'], [71, 70, 69, 100, 0])
+
+    def test_batteryplus_directory_is_not_a_measurement(self):
+        self.write('class/power_supply/actual/type', 'Battery\n')
+        self.write('class/power_supply/actual/capacity', '73\n')
+        (self.directory/'battery.percent').mkdir()
+        self.assertEqual(self.call('battery')['value'], 73)
+
+    def test_batteryplus_fifo_does_not_block_status_queries(self):
+        self.write('class/power_supply/actual/type', 'Battery\n')
+        self.write('class/power_supply/actual/capacity', '73\n')
+        self.assertEqual(self.call('battery_pipe')['value'], 73)
 
     def test_brightness_scaling_and_exit_restoration(self):
         self.write('class/backlight/lcd/max_brightness', '255\n')

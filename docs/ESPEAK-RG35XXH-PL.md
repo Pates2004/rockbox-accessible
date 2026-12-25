@@ -72,6 +72,10 @@ etykiet i indeksów pozycji.
 
 - **System i bateria:** dostępny rzeczywisty procent baterii, jasność i nazwa
   systemu. Brak lub błąd pomiaru oznacza niedostępność, a nie fikcyjne 0%.
+  Dostępny BatteryPlus (`/tmp/battery.percent`) ma pierwszeństwo, zgodnie ze
+  skalibrowanym wskazaniem Knulli. Chwilowo pusty lub błędny zapis zachowuje
+  ostatnią poprawną próbkę; bez tego źródła odczytywany jest procent baterii
+  systemowej z sysfs. Rockbox nie dodaje własnej kalibracji ani stałej poprawki.
 - **Bluetooth:** stan i zasilanie, wyszukiwanie, wybór urządzenia, łączenie,
   rozłączanie, parowanie/zaufanie i potwierdzane usuwanie. Agent NoInputNoOutput
   obsługuje zgodne słuchawki; urządzenia wymagające wpisania PIN-u lub dodatkowego
