@@ -1244,6 +1244,12 @@ static const uint8_t (*physical_mappings(int context))[ACCESSIBILITY_BUTTON_SLOT
 static bool physical_override(unsigned int button, int context)
 {
     const uint8_t (*mapping)[ACCESSIBILITY_BUTTON_SLOT_COUNT] = physical_mappings(context);
+#ifdef RG35XXH
+    /* Guide's system defaults live in the auxiliary recognizer, rather than
+     * the legacy native-key map. Keep them active immediately after editing. */
+    if (physical_controls[button].button == BUTTON_AUXILIARY(RG35XXH_AUX_GUIDE))
+        return true;
+#endif
     for (unsigned int slot = 0; slot < ACCESSIBILITY_BUTTON_SLOT_COUNT; ++slot)
         if (mapping[button][slot] != ACCESSIBILITY_ACTION_SYSTEM)
             return true;
@@ -1266,13 +1272,26 @@ static int physical_action(const struct accessibility_button_event *event,
 {
     unsigned int mapping = physical_mappings(context)[event->button][event->slot];
     int raw = physical_controls[event->button].button;
+#ifdef RG35XXH
+    unsigned int flags = physical_controls[event->button].flags;
+    if (raw == BUTTON_AUXILIARY(RG35XXH_AUX_GUIDE) && mapping == ACCESSIBILITY_ACTION_SYSTEM)
+        mapping = event->slot == ACCESSIBILITY_BUTTON_SINGLE ? ACCESSIBILITY_ACTION_LOCK :
+            event->slot == ACCESSIBILITY_BUTTON_HOLD ? ACCESSIBILITY_ACTION_SHUTDOWN : ACCESSIBILITY_ACTION_NONE;
+    /* Model126 profiles have a separate System sentinel: None really disables
+     * a volume gesture. Other targets retain their historical profile policy. */
+    if (mapping == ACCESSIBILITY_ACTION_NONE &&
+        (flags & (ACCESSIBILITY_CONTROL_VOLUME_UP | ACCESSIBILITY_CONTROL_VOLUME_DOWN)))
+        return ACTION_NONE;
+#endif
     if (BUTTON_IS_AUXILIARY(raw) &&
         (mapping == ACCESSIBILITY_ACTION_NONE || mapping == ACCESSIBILITY_ACTION_SYSTEM))
         return ACTION_NONE;
     if (mapping == ACCESSIBILITY_ACTION_NONE &&
         (event->slot == ACCESSIBILITY_BUTTON_DOUBLE || event->slot == ACCESSIBILITY_BUTTON_TRIPLE))
         return ACTION_NONE;
+#ifndef RG35XXH
     unsigned int flags = physical_controls[event->button].flags;
+#endif
     bool volume_button = flags & (ACCESSIBILITY_CONTROL_VOLUME_UP | ACCESSIBILITY_CONTROL_VOLUME_DOWN);
     if (locked && mapping != ACCESSIBILITY_ACTION_LOCK &&
         mapping != ACCESSIBILITY_ACTION_SHORTCUT &&

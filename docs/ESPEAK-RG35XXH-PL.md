@@ -72,6 +72,8 @@ blokady, bez dodatkowej krótkiej akcji po puszczeniu. Inny przycisk anuluje
 oczekującą samodzielną akcję Fn. Stare kombinacje blokady i wyjścia pozostają
 zapasowe. Wcześniejsze wiersze Fn z samymi ustawieniami systemowymi otrzymują
 nowe domyślne akcje; własne przypisania i całkowite wyłączenie Fn są zachowane.
+Domyślne systemowe akcje Fn działają też od razu po edycji. Nieprzypisany
+wyłącza daną akcję głośności w Rockboxie, ale nie reakcję samego CFW.
 Dodatki mogą mieć własne sterowanie. Fizyczne klawisze, usypianie/wznawianie
 i przyciski słuchawek nadal wymagają prób na konsoli.
 

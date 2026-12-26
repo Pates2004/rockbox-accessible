@@ -244,6 +244,66 @@ class PortableControlsTests(unittest.TestCase):
                                 self.constant("ACTION_STD_KEYLOCK"))
             self.assertEqual(lib.probe_extra(1), 0)
 
+    def test_function_system_defaults_apply_live_before_reload_in_both_profiles(self):
+        lib = self.library
+        for playback, name in ((0, "CONTEXT_STD"), (1, "CONTEXT_WPS")):
+            for locked in (False, True):
+                self.setUp()
+                context = self.constant(name)
+                for slot in range(4):
+                    lib.portable_assign(16, slot, self.constant("ACCESSIBILITY_ACTION_SYSTEM"), playback)
+                key = lib.portable_key(16)
+                lib.probe_button(key, 0, context, locked)
+                self.assertEqual(lib.probe_button(key | 0x2000000, 50, context, locked),
+                                 self.constant("ACTION_STD_KEYLOCK"))
+                lib.probe_button(key, 1000, context, locked)
+                lib.probe_button(0, 1700, context, locked)
+                self.assertEqual(lib.probe_extra(1), 1)
+
+    def test_function_system_tap_and_custom_hold_coexist_without_reload(self):
+        lib = self.library
+        context = self.constant("CONTEXT_STD")
+        lib.portable_assign(16, 0, self.constant("ACCESSIBILITY_ACTION_SYSTEM"), 0)
+        lib.portable_assign(16, 3, self.constant("ACCESSIBILITY_ACTION_BATTERY"), 0)
+        key = lib.portable_key(16)
+        lib.probe_button(key, 0, context, False)
+        self.assertEqual(lib.probe_button(key | 0x2000000, 50, context, False),
+                         self.constant("ACTION_STD_KEYLOCK"))
+        lib.probe_button(key, 1000, context, False)
+        lib.probe_button(0, 1700, context, False)
+        self.assertEqual(lib.probe_battery_reads(), 1)
+        self.assertEqual(lib.probe_extra(1), 0)
+
+    def test_volume_unassigned_disables_tap_and_hold_in_both_profiles(self):
+        lib = self.library
+        for playback, name in ((0, "CONTEXT_STD"), (1, "CONTEXT_WPS")):
+            for index in (14, 15):
+                for locked in (False, True):
+                    self.setUp()
+                    context = self.constant(name)
+                    for slot in range(4):
+                        lib.portable_assign(index, slot, self.constant("ACCESSIBILITY_ACTION_NONE"), playback)
+                    key = lib.portable_key(index)
+                    lib.probe_button(key, 0, context, locked)
+                    lib.probe_button(key | 0x2000000, 50, context, locked)
+                    self.assertEqual(lib.probe_button(0, 400, context, locked), self.constant("ACTION_NONE"))
+                    lib.probe_button(key, 1000, context, locked)
+                    self.assertEqual(lib.probe_button(0, 1700, context, locked), self.constant("ACTION_NONE"))
+                    lib.probe_button(key | 0x2000000, 1800, context, locked)
+                    self.assertEqual(lib.probe_stat(5), 0)
+
+    def test_volume_can_be_remapped_to_battery_without_native_volume_action(self):
+        lib = self.library
+        context = self.constant("CONTEXT_STD")
+        for index in (14, 15):
+            self.setUp()
+            lib.portable_assign(index, 0, self.constant("ACCESSIBILITY_ACTION_BATTERY"), 0)
+            key = lib.portable_key(index)
+            lib.probe_button(key, 0, context, False)
+            self.assertEqual(lib.probe_button(key | 0x2000000, 50, context, False), self.constant("ACTION_NONE"))
+            self.assertEqual(lib.probe_battery_reads(), 1)
+            self.assertEqual(lib.probe_stat(5), 0)
+
 
 class GenericControlsTests(unittest.TestCase):
     target = "clipzip"

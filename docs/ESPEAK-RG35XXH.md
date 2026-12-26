@@ -70,7 +70,9 @@ not itself enable the screen curtain. Holding Fn also exits while locked,
 without a second short action on release. Other button activity cancels the
 pending standalone Fn gesture. The old lock and exit chords remain fallbacks.
 Existing all-System Fn rows inherit these defaults; explicitly customized or
-unassigned rows remain unchanged. Plugins can have their own controls. Physical
+unassigned rows remain unchanged. System-default Fn slots also work immediately
+after editing. Unassigned disables the chosen volume gesture in Rockbox too;
+it does not disable the CFW's own response. Plugins can have their own controls. Physical
 key delivery, sleep/resume and remote headphone buttons still need console tests.
 
 
