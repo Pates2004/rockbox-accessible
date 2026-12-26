@@ -415,6 +415,10 @@ static inline bool action_poll_button(action_last_t *last, action_cur_t *cur)
 #endif
     }
 
+#if defined(RG35XXH) && defined(HAVE_ESPEAK) && !defined(BOOTLOADER)
+    accessibility_observe_button(*button);
+#endif
+
    /* ********************************************************
     * Can return button immediately, sys_event & multimedia
     * button presses don't use the action system, Data from

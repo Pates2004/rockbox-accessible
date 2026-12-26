@@ -186,6 +186,41 @@ class PortableControlsTests(unittest.TestCase):
                                         self.constant("ACTION_STD_KEYLOCK"))
                     self.assertEqual(lib.probe_extra(1), 1)
 
+    def test_function_after_native_filters_consume_a_button_release(self):
+        lib = self.library
+        for context_name in ("CONTEXT_STD", "CONTEXT_SETTINGS", "CONTEXT_WPS"):
+            for other in (4, 8):  # Actual RG A/B bits: menu transitions consume releases.
+                with self.subTest(context=context_name, other=other):
+                    self.setUp()
+                    context = self.constant(context_name)
+                    key = lib.portable_key(16)
+                    lib.probe_button(other, 0, context, False)
+                    lib.accessibility_reset()
+                    # The action layer observes an edge even if its native
+                    # context filter then prevents remapping from receiving it.
+                    lib.accessibility_observe_button(other | 0x2000000)
+                    lib.probe_button(key, 1000, context, False)
+                    self.assertEqual(lib.probe_button(key | 0x2000000, 1050, context, False),
+                                     self.constant("ACTION_STD_KEYLOCK"))
+                    lib.probe_button(key, 2000, context, True)
+                    lib.probe_button(0, 2700, context, True)
+                    self.assertEqual(lib.probe_extra(1), 1)
+
+    def test_observed_held_contact_still_prevents_standalone_function(self):
+        lib = self.library
+        context = self.constant("CONTEXT_STD")
+        key = lib.portable_key(16)
+        lib.accessibility_observe_button(4)
+        lib.accessibility_observe_button(0x40000003)  # System event is not a contact.
+        lib.accessibility_observe_button(key | 0x2000000)  # Auxiliary release is independent.
+        lib.probe_button(key, 0, context, False)
+        self.assertNotEqual(lib.probe_button(key | 0x2000000, 50, context, False),
+                            self.constant("ACTION_STD_KEYLOCK"))
+        lib.accessibility_observe_button(4 | 0x2000000)
+        lib.probe_button(key, 1000, context, False)
+        self.assertEqual(lib.probe_button(key | 0x2000000, 1050, context, False),
+                         self.constant("ACTION_STD_KEYLOCK"))
+
     def test_exit_while_locked_is_limited_to_held_function(self):
         lib = self.library
         context = self.constant("CONTEXT_STD")

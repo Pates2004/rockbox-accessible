@@ -1343,6 +1343,28 @@ static int physical_action(const struct accessibility_button_event *event,
     return accessibility_repeat_result(accessibility_action_for(mapping, context), event->repeat, context);
 }
 
+static void accessibility_track_button_contact(int button)
+{
+    int raw = button & ~(BUTTON_REL | BUTTON_REPEAT);
+    if (!BUTTON_IS_AUXILIARY(raw))
+    {
+        if (button & BUTTON_REL)
+            physical_contact &= ~raw;
+        else if (!(button & BUTTON_REPEAT))
+            physical_contact |= raw & BUTTON_MAIN;
+    }
+}
+
+#ifdef RG35XXH
+void accessibility_observe_button(int button)
+{
+    /* Native context/release filters can consume an edge before remapping.
+     * Observe it first so a completed A/B press cannot wedge Function chords. */
+    if (button != BUTTON_NONE && !(button & SYS_EVENT))
+        accessibility_track_button_contact(button);
+}
+#endif
+
 bool accessibility_handle_button(int button, int context, bool locked, int *action)
 {
     if (button != BUTTON_NONE && !(button & SYS_EVENT))
@@ -1383,13 +1405,7 @@ bool accessibility_handle_button(int button, int context, bool locked, int *acti
     {
         int raw = button & ~(BUTTON_REL | BUTTON_REPEAT);
         bool auxiliary = BUTTON_IS_AUXILIARY(raw);
-        if (!auxiliary)
-        {
-            if (button & BUTTON_REL)
-                physical_contact &= ~raw;
-            else if (!(button & BUTTON_REPEAT))
-                physical_contact |= raw & BUTTON_MAIN;
-        }
+        accessibility_track_button_contact(button);
 #ifdef RG35XXH
         /* Function is also a CFW chord modifier. Other button activity must
          * cancel its pending standalone lock/exit gesture. */
